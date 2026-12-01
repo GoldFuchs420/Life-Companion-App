@@ -21,6 +21,7 @@ import {
   SucheFehler,
 } from '../../core/suche/SucheCommit';
 import { BackendClient, BackendFehler, HandshakeFehler } from '../../backend/client/BackendClient';
+import { BarcodeFehler, eanPruefen, lookupBarcode, zutatLokal } from '../../core/suche/BarcodeLookup';
 import type { DbDriver } from '../../core/db/driver';
 import type { ProviderId, SearchResult } from '../../backend/proxy/types';
 import { sucheRezepte, draftZuRezeptEntwurf, type RezeptEntwurfAusDraft } from '../../core/suche/RezeptSuche';
@@ -33,6 +34,11 @@ export interface SucheErgebnis {
 export interface CommitErgebnis {
   zutat_id: string | null;
   hinweis: string | null;
+}
+
+/** FA-410: Ergebnis des Barcode-Lookups (lokal = bereits vorhandene Zutat). */
+export interface BarcodeErgebnis extends SucheErgebnis {
+  lokal: { id: string; name: string } | null;
 }
 
 export class SucheViewModel {
@@ -74,6 +80,31 @@ export class SucheViewModel {
   }
 
   /** FA-503: Uebernehmen eines Treffers -> Zutat in der aktiven Profil-DB. */
+  /**
+   * FA-410: Barcode-Lookup (E8, Standard-Provider openfoodfacts FA-502).
+   * Format-/Pruefziffernkontrolle lokal (EAN-8/UPC-A/EAN-13), dann lokale
+   * Zutat pruefen (bereits vorhanden -> Hinweis statt Duplikat, offline
+   * FA-800-sicher), sonst Provider-Lookup; 404 NOT_FOUND -> keine Treffer,
+   * kein Fehler (FA-503). Der Commit bleibt beim Nutzer (FA-304/FA-503).
+   */
+  async barcodeSuchen(code: string): Promise<BarcodeErgebnis> {
+    const trimmed = code.trim();
+    if (!eanPruefen(trimmed)) {
+      return { treffer: [], lokal: null, hinweis: this.i18n.t('fehler_barcode_ungueltig') };
+    }
+    const lokal = zutatLokal(this.profilDb(), trimmed);
+    if (lokal) return { treffer: [], lokal, hinweis: null };
+    try {
+      if (this.client && this.client.zustand !== 'verbunden') {
+        await this.client.handshake();
+      }
+      const treffer = await lookupBarcode(this.client, trimmed);
+      return { treffer: treffer ? [treffer] : [], lokal: null, hinweis: null };
+    } catch (e) {
+      return { treffer: [], lokal: null, hinweis: this.hinweisZuFehler(e) };
+    }
+  }
+
   committen(treffer: SearchResult): CommitErgebnis {
     try {
       return { zutat_id: commitZutat(this.profilDb(), treffer), hinweis: null };
@@ -123,6 +154,14 @@ export class SucheViewModel {
           return this.i18n.t('fehler_suche_offline');
         case 'DRAFT_UNGUELTIG':
           return this.i18n.t('fehler_suche_allgemein');
+      }
+    }
+    if (e instanceof BarcodeFehler) {
+      switch (e.code) {
+        case 'KEIN_BACKEND':
+          return this.i18n.t('fehler_suche_offline');
+        case 'UNGUELTIG':
+          return this.i18n.t('fehler_barcode_ungueltig');
       }
     }
     if (e instanceof BackendFehler) {
