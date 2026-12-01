@@ -2,9 +2,11 @@
  * LifeCompanion - App-Einstieg (Expo/React Native, MVVM \u00fcber die
  * Wochenansicht als ersten Screen, FA-202/204).
  *
- * Die echte DB-Verdrahtung (ExpoDriver + Migrationen/Seeds im Bundle) folgt
- * mit dem Bootstrap-Schritt E2 (M4); bis dahin liefert ein Demo-Lader eine
- * fest verdrahtete Woche, klar als Demo gekennzeichnet. FA-800: schlaegt der
+ * Das Migrations-/Seed-Bundle (src/core/db/bundle.ts) steht seit der
+ * Bootstrap-E2-Runde fuer die RN-Laufzeit bereit; die Live-Verdrahtung
+ * (app.db oeffnen, aktives Profil, Wochenansicht-Lader darueber) folgt mit
+ * der Profil-Wechsel-UI. Bis dahin liefert ein Demo-Lader eine fest
+ * verdrahtete Woche, klar als Demo gekennzeichnet. FA-800: schlaegt der
  * Lader fehl, zeigt der Screen einen Hinweis statt abzustuerzen.
  */
 import { useMemo } from 'react';
