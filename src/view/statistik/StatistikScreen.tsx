@@ -18,6 +18,10 @@ import {
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { Statistik } from '../../core/statistik/Statistik';
 import type { DgeReferenz } from '../../core/nutrition/DgeComparator';
+import type {
+  EnergieBilanz,
+  EnergieBilanzErgebnis,
+} from '../../core/nutrition/EnergieBilanz';
 import {
   RING_GROESSE,
   balkenZeilen,
@@ -25,7 +29,7 @@ import {
 } from '../../core/statistik/DiagrammDaten';
 import { I18n } from '../../core/i18n/I18n';
 import type { KategorieZeile } from '../../core/dao/KategorieDao';
-import { useStatistik, RANGEN } from './useStatistik';
+import { bisVon, useStatistik, RANGEN } from './useStatistik';
 import { useZeitraumVergleich } from './useZeitraumVergleich';
 import type { VergleichZeile } from '../../core/statistik/ZeitraumVergleich';
 
@@ -37,6 +41,66 @@ function vergleichText(z: VergleichZeile): string {
       ? `, ${z.deltaProzent >= 0 ? '+' : ''}${z.deltaProzent} %`
       : '';
   return `${z.name}: ${z.wertA} \u2192 ${z.wertB} (${vorzeichen}${z.delta}${prozent})`;
+}
+
+/** FA-611: Energiebilanz-Sektion - Grundumsatz, PAL, Gesamtumsatz, Zufuhr, Bilanz. */
+function EnergiebilanzSektion({
+  b,
+  i18n,
+}: {
+  b: EnergieBilanzErgebnis;
+  i18n: I18n;
+}) {
+  const richtung =
+    (b.bilanz_kcal ?? 0) <= 0
+      ? i18n.t('energiebilanz_defizit')
+      : i18n.t('energiebilanz_ueberschuss');
+  return (
+    <View style={styles.vergleichBox} testID="energiebilanz-box">
+      <Text style={styles.abschnitt}>{i18n.t('energiebilanz')}</Text>
+      {b.grundumsatz_kcal != null ? (
+        <Text style={styles.zeilenWert} testID="energiebilanz-grundumsatz">
+          {i18n.t('energiebilanz_grundumsatz', { kcal: b.grundumsatz_kcal })}
+        </Text>
+      ) : null}
+      {b.pal != null ? (
+        <Text style={styles.zeilenWert} testID="energiebilanz-pal">
+          {i18n.t('energiebilanz_pal', { pal: b.pal })}
+        </Text>
+      ) : null}
+      {b.gesamtumsatz_kcal != null && b.gesamtumsatz_zeitraum_kcal != null ? (
+        <Text style={styles.zeilenWert} testID="energiebilanz-gesamt">
+          {i18n.t('energiebilanz_gesamt', {
+            kcal: b.gesamtumsatz_kcal,
+            gesamt: b.gesamtumsatz_zeitraum_kcal,
+          })}
+        </Text>
+      ) : null}
+      {b.zufuhr_kcal != null ? (
+        <Text style={styles.zeilenWert} testID="energiebilanz-zufuhr">
+          {i18n.t('energiebilanz_zufuhr', { kcal: b.zufuhr_kcal })}
+        </Text>
+      ) : (
+        <Text style={styles.zeilenWert} testID="energiebilanz-zufuhr">
+          {i18n.t('energiebilanz_zufuhr_offen')}
+        </Text>
+      )}
+      {b.bilanz_kcal != null ? (
+        <Text style={styles.summe} testID="energiebilanz-bilanz">
+          {i18n.t('energiebilanz_bilanz', { kcal: b.bilanz_kcal, richtung })}
+        </Text>
+      ) : null}
+      {b.hinweise.length > 0 ? (
+        <View style={styles.hinweisBox} testID="energiebilanz-hinweise">
+          {b.hinweise.map((h, i) => (
+            <Text key={i} style={styles.hinweis}>
+              {h}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
 }
 
 const AMPEL_FARBE: Record<string, string> = {
@@ -51,12 +115,15 @@ export default function StatistikScreen({
   referenz,
   i18n = new I18n(),
   kategorieLader,
+  energiebilanz,
 }: {
   statistik: Statistik;
   referenz: DgeReferenz;
   i18n?: I18n;
   /** FA-612: Kategorie-Chips (dieselbe Logik wie FA-214 in der Wochenansicht). */
   kategorieLader?: () => KategorieZeile[];
+  /** FA-611: Energiebilanz-Kern (optional, z. B. in Tests ohne Profil-DB). */
+  energiebilanz?: EnergieBilanz;
 }) {
   const { vonText, setVonText, tage, setTage, kategorieId, setKategorieId, ergebnis, laden, viewModel } =
     useStatistik(statistik, referenz, i18n);
@@ -83,6 +150,12 @@ export default function StatistikScreen({
   const leer = r != null && r.kategorien.length === 0 && r.dge.zeilen.every((z) => z.intake_pro_tag === 0);
   const balken = useMemo(() => balkenZeilen(r?.dge.zeilen ?? []), [r]);
   const ring = useMemo(() => ringSegmente(r?.kategorien ?? []), [r]);
+
+  // FA-611: Energiebilanz zum gewaehlten Zeitraum (rechnet nach "Laden" nach).
+  const eb = useMemo(() => {
+    if (!energiebilanz || ergebnis == null) return null;
+    return viewModel.ladeEnergiebilanz(energiebilanz, vonText, bisVon(vonText, tage));
+  }, [energiebilanz, viewModel, vonText, tage, ergebnis]);
 
   return (
     <View style={styles.root}>
@@ -233,6 +306,13 @@ export default function StatistikScreen({
           </>
         )
       ) : null}
+
+      {eb?.hinweis ? (
+        <Text style={styles.hinweis} testID="energiebilanz-hinweis">
+          {eb.hinweis}
+        </Text>
+      ) : null}
+      {eb?.bilanz != null ? <EnergiebilanzSektion b={eb.bilanz} i18n={i18n} /> : null}
 
       {referenz != null ? (
         <View style={styles.vergleichBox}>

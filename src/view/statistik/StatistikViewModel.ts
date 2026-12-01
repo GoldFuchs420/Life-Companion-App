@@ -13,6 +13,10 @@ import {
   type StatistikErgebnis,
 } from '../../core/statistik/Statistik';
 import type { VergleichErgebnis } from '../../core/statistik/ZeitraumVergleich';
+import type {
+  EnergieBilanz,
+  EnergieBilanzErgebnis,
+} from '../../core/nutrition/EnergieBilanz';
 import type { DgeReferenz } from '../../core/nutrition/DgeComparator';
 import type { WochenansichtFilter } from '../../core/activity/ActivityRepository';
 import { ZeitraumVergleich } from '../../core/statistik/ZeitraumVergleich';
@@ -64,6 +68,19 @@ export class StatistikViewModel {
       };
     } catch (e) {
       return { vergleich: null, hinweis: this.hinweisZuFehler(e) };
+    }
+  }
+
+  /** FA-611: Energiebilanz zum Zeitraum laden; FA-800: Fehler als Hinweis statt Absturz. */
+  ladeEnergiebilanz(
+    energiebilanz: EnergieBilanz,
+    von: string,
+    bis: string,
+  ): { bilanz: EnergieBilanzErgebnis | null; hinweis: string | null } {
+    try {
+      return { bilanz: energiebilanz.bilanz(von, bis), hinweis: null };
+    } catch (e) {
+      return { bilanz: null, hinweis: this.hinweisZuFehler(e) };
     }
   }
 
