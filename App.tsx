@@ -17,6 +17,10 @@ import * as FileSystem from 'expo-file-system';
 import { ExpoDriver } from './src/core/db/expoDriver';
 import { Datenquelle } from './src/app/Datenquelle';
 import type { ProfilEintrag } from './src/core/db/ProfilVerwaltung';
+import type {
+  ProfilAenderung,
+  ProfilDatenZeile,
+} from './src/core/db/ProfilDaten';
 import WochenansichtScreen from './src/view/wochenansicht/WochenansichtScreen';
 import KochenScreen from './src/view/kochen/KochenScreen';
 import MangelScreen from './src/view/mangel/MangelScreen';
@@ -183,6 +187,29 @@ export default function App() {
     }
   }
 
+  // FA-101/102: Profildaten des aktiven Profils laden (FA-800: null bei
+  // fehlender Zeile); nach dem Speichern zieht die DGE-Referenz sofort nach.
+  function profilDatenLader(): ProfilDatenZeile | null {
+    if (!quelle) return null;
+    try {
+      return quelle.profilDaten().lade();
+    } catch {
+      return null;
+    }
+  }
+
+  function profilSpeichern(a: ProfilAenderung): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      quelle.profilDaten().speichere(a);
+      // FA-601/FA-611: Altersgruppe/Energiebilanz folgen den Profildaten.
+      setDgeReferenz(quelle.dgeReferenz());
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
   // FA-105: Loeschen passiert erst NACH Bestaetigungsdialog im Screen.
   // Loescht die Datei, faengt das aktive Loch mit dem ersten Rest-Profil
   // auf und erzeugt alle Lader neu (wie profilWechseln).
@@ -299,6 +326,8 @@ export default function App() {
           profilWechseln={quelle ? profilWechseln : undefined}
           profilUmbenennen={quelle ? profilUmbenennen : undefined}
           profilLoeschen={quelle ? profilLoeschen : undefined}
+          profilDatenLader={quelle ? profilDatenLader : undefined}
+          profilSpeichern={quelle ? profilSpeichern : undefined}
           aktivitaetErstellen={quelle ? aktivitaetErstellen : undefined}
           aktivitaetBearbeiten={quelle ? aktivitaetBearbeiten : undefined}
           aktivitaetLoeschen={quelle ? aktivitaetLoeschen : undefined}

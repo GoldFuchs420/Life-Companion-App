@@ -18,6 +18,11 @@ import type { RecurrenceInput } from '../../core/dao/ActivityDao';
 import { useWochenansicht } from './useWochenansicht';
 import type { WochenansichtLader } from './WochenansichtViewModel';
 import { kategorieFarbe } from '../design/Tokens';
+import {
+  GESCHLECHTER,
+  GUELTIGE_LEVELS,
+  type ProfilDatenZeile,
+} from '../../core/db/ProfilDaten';
 
 function uhrzeit(iso: string): string {
   return iso.slice(11, 16);
@@ -54,6 +59,8 @@ export default function WochenansichtScreen({
   profilWechseln,
   profilUmbenennen,
   profilLoeschen,
+  profilDatenLader,
+  profilSpeichern,
   aktivitaetErstellen,
   aktivitaetBearbeiten,
   aktivitaetLoeschen,
@@ -71,6 +78,16 @@ export default function WochenansichtScreen({
   profilUmbenennen?: (id: string, neuerName: string) => string | null;
   /** FA-105: loescht ein Profil NACH Bestaetigung; liefert FA-800-Hinweis oder null. */
   profilLoeschen?: (id: string) => string | null;
+  /** FA-101/102: laedt die Profildaten des aktiven Profils (null = noch keine Zeile, FA-800). */
+  profilDatenLader?: () => ProfilDatenZeile | null;
+  /** FA-101: speichert die Profildaten; liefert FA-800-Hinweis oder null bei Erfolg. */
+  profilSpeichern?: (aenderung: {
+    geburtsdatum: string;
+    geschlecht: string;
+    gewicht_kg: number;
+    groesse_cm: number | null;
+    aktivitaetslevel: string;
+  }) => string | null;
   /** FA-205: legt die Aktivitaet aus der Tageszelle an; liefert FA-800-Hinweis oder null. */
   aktivitaetErstellen?: (entwurf: { titel: string; start: string; ende: string; kategorie_id: number }) => string | null;
   /** FA-212: bearbeitet die Serie als Ganzes; liefert FA-800-Hinweis oder null. */
@@ -147,6 +164,56 @@ export default function WochenansichtScreen({
     }
     setLoeschZiel(null);
     setLoeschHinweis(null);
+  }
+
+  // FA-101/102: Profildaten-Editor (einsehen + aendern, FA-800-Validierung im Kern).
+  const [editorOffen, setEditorOffen] = useState(false);
+  const [editorLeer, setEditorLeer] = useState(false);
+  const [editorGeburtsdatum, setEditorGeburtsdatum] = useState('');
+  const [editorGewicht, setEditorGewicht] = useState('');
+  const [editorGroesse, setEditorGroesse] = useState('');
+  const [editorGeschlecht, setEditorGeschlecht] = useState('divers');
+  const [editorLevel, setEditorLevel] = useState('moderat');
+  const [editorHinweis, setEditorHinweis] = useState<string | null>(null);
+
+  function editorOeffnen(): void {
+    setEditorHinweis(null);
+    const daten = profilDatenLader?.();
+    if (daten) {
+      setEditorLeer(false);
+      setEditorGeburtsdatum(daten.geburtsdatum);
+      setEditorGewicht(String(daten.gewicht_kg));
+      setEditorGroesse(daten.groesse_cm == null ? '' : String(daten.groesse_cm));
+      setEditorGeschlecht(daten.geschlecht);
+      setEditorLevel(daten.aktivitaetslevel);
+    } else {
+      // FA-800: neu angelegtes Profil ohne profile-Zeile - kenntlich (leere Maske).
+      setEditorLeer(true);
+      setEditorGeburtsdatum('');
+      setEditorGewicht('');
+      setEditorGroesse('');
+      setEditorGeschlecht('divers');
+      setEditorLevel('moderat');
+    }
+    setEditorOffen(true);
+  }
+
+  function editorSpeichern(): void {
+    const gewicht = Number(editorGewicht.replace(',', '.'));
+    const groesse = editorGroesse.trim() === '' ? null : Number(editorGroesse.replace(',', '.'));
+    const fehler = profilSpeichern?.({
+      geburtsdatum: editorGeburtsdatum.trim(),
+      geschlecht: editorGeschlecht,
+      gewicht_kg: gewicht,
+      groesse_cm: groesse,
+      aktivitaetslevel: editorLevel,
+    });
+    if (fehler) {
+      setEditorHinweis(fehler); // FA-800: Dialog bleibt offen, Entwurf erhalten
+      return;
+    }
+    setEditorOffen(false);
+    setEditorHinweis(null);
   }
 
   function neuOeffnen(datum: string): void {
@@ -350,6 +417,14 @@ export default function WochenansichtScreen({
       {profilListe && profilListe.length > 0 && aktivesProfil ? (
         <View style={styles.verwaltung}>
           <TouchableOpacity
+            testID="profil-bearbeiten"
+            style={styles.verwaltungsButton}
+            onPress={editorOeffnen}
+            accessibilityLabel={i18n.t('profil_bearbeiten')}
+          >
+            <Text style={styles.verwaltungsText}>{i18n.t('profil_bearbeiten')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             testID="profil-umbenennen"
             style={styles.verwaltungsButton}
             onPress={() => {
@@ -454,6 +529,98 @@ export default function WochenansichtScreen({
                 <Text style={styles.dialogButtonText}>{i18n.t('profil_speichern')}</Text>
               </TouchableOpacity>
               <TouchableOpacity testID="profil-rename-abbrechen" style={styles.dialogButton} onPress={() => setRenameZiel(null)}>
+                <Text style={styles.dialogButtonText}>{i18n.t('profil_abbrechen')}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      ) : null}
+      {editorOffen ? (
+        <View style={styles.overlay} testID="profil-editor-dialog">
+          <View style={styles.dialog}>
+            <Text style={styles.dialogTitel}>{i18n.t('profil_editor_titel')}</Text>
+            {editorLeer ? (
+              <Text style={styles.fehlerText} testID="profil-editor-leer">
+                {i18n.t('profil_editor_leer')}
+              </Text>
+            ) : null}
+            <Text style={styles.dialogText}>{i18n.t('profil_geburtsdatum')}</Text>
+            <TextInput
+              testID="profil-editor-geburtsdatum"
+              style={styles.eingabe}
+              value={editorGeburtsdatum}
+              onChangeText={setEditorGeburtsdatum}
+              placeholder="1996-01-01"
+              placeholderTextColor="#616161"
+            />
+            <Text style={styles.dialogText}>{i18n.t('profil_gewicht')}</Text>
+            <TextInput
+              testID="profil-editor-gewicht"
+              style={styles.eingabe}
+              value={editorGewicht}
+              onChangeText={setEditorGewicht}
+              placeholder="70"
+              keyboardType="numbers-and-punctuation"
+              placeholderTextColor="#616161"
+            />
+            <Text style={styles.dialogText}>{i18n.t('profil_groesse')}</Text>
+            <TextInput
+              testID="profil-editor-groesse"
+              style={styles.eingabe}
+              value={editorGroesse}
+              onChangeText={setEditorGroesse}
+              placeholder="175"
+              keyboardType="numbers-and-punctuation"
+              placeholderTextColor="#616161"
+            />
+            <Text style={styles.dialogText}>{i18n.t('profil_geschlecht')}</Text>
+            <View style={styles.zeile}>
+              {GESCHLECHTER.map((g) => (
+                <TouchableOpacity
+                  key={g}
+                  testID={`profil-editor-geschlecht-${g}`}
+                  style={[styles.chip, editorGeschlecht === g && styles.chipAktiv]}
+                  onPress={() => setEditorGeschlecht(g)}
+                >
+                  <Text style={[styles.chipText, editorGeschlecht === g && styles.chipTextAktiv]}>
+                    {i18n.t(`geschlecht_${g}`)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            <Text style={styles.dialogText}>{i18n.t('profil_level')}</Text>
+            <View style={styles.zeile}>
+              {GUELTIGE_LEVELS.map((l) => (
+                <TouchableOpacity
+                  key={l}
+                  testID={`profil-editor-level-${l}`}
+                  style={[styles.chip, editorLevel === l && styles.chipAktiv]}
+                  onPress={() => setEditorLevel(l)}
+                >
+                  <Text style={[styles.chipText, editorLevel === l && styles.chipTextAktiv]}>
+                    {i18n.t(`level_${l}`)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {editorHinweis ? (
+              <Text style={styles.fehlerText} testID="profil-editor-hinweis">
+                {editorHinweis}
+              </Text>
+            ) : null}
+            <View style={styles.dialogButtons}>
+              <TouchableOpacity
+                testID="profil-editor-speichern"
+                style={styles.dialogButton}
+                onPress={editorSpeichern}
+              >
+                <Text style={styles.dialogButtonText}>{i18n.t('profil_speichern')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="profil-editor-abbrechen"
+                style={styles.dialogButton}
+                onPress={() => setEditorOffen(false)}
+              >
                 <Text style={styles.dialogButtonText}>{i18n.t('profil_abbrechen')}</Text>
               </TouchableOpacity>
             </View>
