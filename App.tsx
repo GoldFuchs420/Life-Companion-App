@@ -40,6 +40,7 @@ import type { RezeptEntwurfAusDraft } from './src/core/suche/RezeptSuche';
 import { I18n, type Sprache } from './src/core/i18n/I18n';
 import type { VorlageEntwurf, VorlageZeile } from './src/core/vorlage/VorlagenVerwaltung';
 import EinstellungenScreen from './src/view/einstellungen/EinstellungenScreen';
+import VerwaltungScreen from './src/view/verwaltung/VerwaltungScreen';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
 import type { Rezeptbuch } from './src/core/rezeptbuch/Rezeptbuch';
@@ -80,6 +81,7 @@ export default function App() {
     | 'details'
     | 'bestand'
     | 'einstellungen'
+    | 'verwaltung'
   >('woche');
   // FA-106: Sprachwechsel zur Laufzeit -> Re-Render der beschrifteten Screens.
   const [, setSpracheTick] = useState(0);
@@ -383,7 +385,7 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche', 'statistik', 'einkauf', 'details', 'bestand', 'einstellungen'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche', 'statistik', 'einkauf', 'details', 'bestand', 'einstellungen', 'verwaltung'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
@@ -505,6 +507,12 @@ export default function App() {
         ) : (
           <RezeptbuchHinweis />
         )
+      ) : screen === 'verwaltung' ? (
+        <VerwaltungScreen
+          kategorienLader={quelle ? () => quelle.kategorienVerwaltung() : undefined}
+          zutatenLader={quelle ? () => quelle.zutatenVerwaltung() : undefined}
+          i18n={i18n}
+        />
       ) : (
         <RezeptbuchHinweis />
       )}
