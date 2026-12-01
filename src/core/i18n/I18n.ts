@@ -148,6 +148,10 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_offline: 'Externe Suche nicht erreichbar \u2013 App l\u00e4uft ohne Backend weiter (FA-800).',
     fehler_suche_allgemein: 'Suche fehlgeschlagen \u2013 bitte erneut versuchen (FA-800).',
 
+    suche_zutaten: 'Zutaten',
+    suche_rezepte: 'Rezepte',
+    suche_als_rezept: 'Als Rezept \u00fcbernehmen',
+
     rezeptbuch_vorschlaege: 'Vorschlag (Mangel-Prognose, FA-362)',
     rezeptbuch_uebernommen: 'Vorschlag \u00fcbernommen \u2013 Essen-Eintrag f\u00fcr diesen Tag angelegt.',
   },
@@ -265,6 +269,10 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_revoked: 'Consent was revoked \u2013 search is disabled (FA-507/FA-800).',
     fehler_suche_offline: 'External search unavailable \u2013 app continues without backend (FA-800).',
     fehler_suche_allgemein: 'Search failed \u2013 please try again (FA-800).',
+
+    suche_zutaten: 'Ingredients',
+    suche_rezepte: 'Recipes',
+    suche_als_rezept: 'Apply as recipe',
 
     rezeptbuch_vorschlaege: 'Suggestion (deficit forecast, FA-362)',
     rezeptbuch_uebernommen: 'Suggestion applied \u2013 food entry created for this day.',
@@ -384,6 +392,10 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_offline: 'Recherche externe indisponible \u2013 l\u2019app continue sans backend (FA-800).',
     fehler_suche_allgemein: 'La recherche a \u00e9chou\u00e9 \u2013 veuillez r\u00e9essayer (FA-800).',
 
+    suche_zutaten: 'Ingr\u00e9dients',
+    suche_rezepte: 'Recettes',
+    suche_als_rezept: 'Appliquer comme recette',
+
     rezeptbuch_vorschlaege: 'Suggestion (pr\u00e9vision de carence, FA-362)',
     rezeptbuch_uebernommen: 'Suggestion appliqu\u00e9e \u2013 entr\u00e9e repas cr\u00e9\u00e9e pour ce jour.',
   },
@@ -502,6 +514,10 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_offline: 'Ricerca esterna non disponibile \u2013 l\u2019app continua senza backend (FA-800).',
     fehler_suche_allgemein: 'Ricerca non riuscita \u2013 riprova (FA-800).',
 
+    suche_zutaten: 'Ingredienti',
+    suche_rezepte: 'Ricette',
+    suche_als_rezept: 'Applicare come ricetta',
+
     rezeptbuch_vorschlaege: 'Suggerimento (previsione di carenza, FA-362)',
     rezeptbuch_uebernommen: 'Suggerimento applicato \u2013 voce pasto creata per questo giorno.',
   },
@@ -619,6 +635,10 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_revoked: 'El consentimiento fue revocado – la búsqueda está desactivada (FA-507/FA-800).',
     fehler_suche_offline: 'Búsqueda externa no disponible – la app continúa sin backend (FA-800).',
     fehler_suche_allgemein: 'La búsqueda falló – inténtalo de nuevo (FA-800).',
+
+    suche_zutaten: 'Ingredientes',
+    suche_rezepte: 'Recetas',
+    suche_als_rezept: 'Aplicar como receta',
 
     rezeptbuch_vorschlaege: 'Sugerencia (previsión de déficit, FA-362)',
     rezeptbuch_uebernommen: 'Sugerencia aplicada – entrada de comida creada para este día.',

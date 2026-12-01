@@ -3,13 +3,16 @@
  * Einwilligungs-Toggle (FA-507, einmalig je Provider), Suchbegriff, Treffer-
  * liste mit Fidelity/Luecken-Hinweis (FA-341/FA-800) und Uebernehmen-Knopf
  * (FA-503: Draft-Vorbefuellung, Commit durch den Nutzer). Ohne Backend bzw.
- * bei Provider-Fehlern FA-800-Hinweis statt Absturz. Design dunkel wie Kochen.
+ * bei Provider-Fehlern FA-800-Hinweis statt Absturz. Suchart-Toggle Zutaten
+ * (E6, Commit FA-503) / Rezepte (E7 - Uebernahme in die Rezept-Maske via
+ * onRezeptEntwurf, FA-305-Offene-Zeilen bleiben kenntlich). Design dunkel.
  */
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import type { BackendClient } from '../../backend/client/BackendClient';
 import type { DbDriver } from '../../core/db/driver';
 import { I18n } from '../../core/i18n/I18n';
 import type { SearchResult } from '../../backend/proxy/types';
+import type { RezeptEntwurfAusDraft } from '../../core/suche/RezeptSuche';
 import { useSuche } from './useSuche';
 
 const FIDELITY_SCHLUESSEL: Record<string, string> = {
@@ -22,16 +25,21 @@ export default function SucheScreen({
   client,
   appDb,
   profilDb,
+  onRezeptEntwurf,
   i18n = new I18n(),
 }: {
   client: BackendClient | null;
   appDb: DbDriver;
   profilDb: () => DbDriver;
+  /** E7: Rezept-Entwurf an die Rezept-Maske uebergeben (App schaltet den Tab). */
+  onRezeptEntwurf?: (entwurf: RezeptEntwurfAusDraft) => void;
   i18n?: I18n;
 }) {
   const {
     begriff,
     setBegriff,
+    suchArt,
+    setSuchArt,
     provider,
     setProvider,
     consentListe,
@@ -42,6 +50,7 @@ export default function SucheScreen({
     commit,
     suchen,
     uebernehmen,
+    rezeptUebernehmen,
   } = useSuche(client, appDb, profilDb, i18n);
 
   return (
@@ -65,6 +74,19 @@ export default function SucheScreen({
         <TouchableOpacity style={styles.knopf} testID="suche-starten" onPress={suchen}>
           <Text style={styles.knopfText}>{i18n.t('suche_starten')}</Text>
         </TouchableOpacity>
+      </View>
+
+      <View style={styles.zeile}>
+        {(['zutat', 'rezept'] as const).map((art) => (
+          <TouchableOpacity
+            key={art}
+            testID={`suche-art-${art}`}
+            style={[styles.chip, suchArt === art && styles.chipAktiv]}
+            onPress={() => setSuchArt(art)}
+          >
+            <Text style={styles.chipText}>{i18n.t(art === 'rezept' ? 'suche_rezepte' : 'suche_zutaten')}</Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
       <View style={styles.zeile}>
@@ -122,9 +144,18 @@ export default function SucheScreen({
             <TouchableOpacity
               style={[styles.knopf, styles.knopfKlein]}
               testID={`suche-uebernehmen-${index}`}
-              onPress={() => uebernehmen(t)}
+              onPress={() => {
+                if (t.kind === 'recipe') {
+                  const entwurf = rezeptUebernehmen(t);
+                  if (entwurf && onRezeptEntwurf) onRezeptEntwurf(entwurf);
+                } else {
+                  uebernehmen(t);
+                }
+              }}
             >
-              <Text style={styles.knopfText}>{i18n.t('suche_uebernehmen')}</Text>
+              <Text style={styles.knopfText}>
+                {t.kind === 'recipe' ? i18n.t('suche_als_rezept') : i18n.t('suche_uebernehmen')}
+              </Text>
             </TouchableOpacity>
           </View>
         ))
