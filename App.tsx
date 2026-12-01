@@ -40,6 +40,7 @@ import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
 import { AktivitaetAnlegen } from './src/core/aktivitaet/AktivitaetAnlegen';
+import { AktivitaetBearbeiten, type AktivitaetDetails } from './src/core/aktivitaet/AktivitaetBearbeiten';
 
 // Bis die Datenquelle bereit ist: strukturierter Fehler -> FA-800-Hinweis im Screen.
 function nochNichtBereit(): WochenansichtLader {
@@ -204,6 +205,52 @@ export default function App() {
     }
   }
 
+  // FA-212: Serie NUR als Ganzes bearbeiten (Basisfelder + komplette
+  // Regelmenge ersetzt, transaktionell); nach Erfolg frisch nachladen.
+  function aktivitaetBearbeiten(
+    id: string,
+    aenderung: {
+      titel: string;
+      start: string;
+      ende: string;
+      kategorie_id: number;
+      prioritaet?: 'beschaeftigt' | 'abwesend' | 'verfuegbar';
+      beschreibung?: string | null;
+      wiederholungen: Parameters<AktivitaetBearbeiten['bearbeiten']>[1]['wiederholungen'];
+    },
+  ): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      new AktivitaetBearbeiten(quelle.profilTreiber()).bearbeiten(id, aenderung);
+      setLader(() => quelle.wochenansichtLader());
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // FA-212: Serie als Ganzes loeschen (inkl. Regeln + calendar_sync-Mapping).
+  function aktivitaetLoeschen(id: string): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      new AktivitaetBearbeiten(quelle.profilTreiber()).loeschen(id);
+      setLader(() => quelle.wochenansichtLader());
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // FA-212: Vorbefuellung des Bearbeiten-Dialogs (Serie als Ganzes).
+  function aktivitaetDetails(id: string): AktivitaetDetails | null {
+    if (!quelle) return null;
+    try {
+      return new AktivitaetBearbeiten(quelle.profilTreiber()).details(id);
+    } catch {
+      return null; // FA-800: leerer Dialog statt Absturz
+    }
+  }
+
   return (
     <>
       <View style={styles.kopf}>
@@ -228,6 +275,9 @@ export default function App() {
           profilUmbenennen={quelle ? profilUmbenennen : undefined}
           profilLoeschen={quelle ? profilLoeschen : undefined}
           aktivitaetErstellen={quelle ? aktivitaetErstellen : undefined}
+          aktivitaetBearbeiten={quelle ? aktivitaetBearbeiten : undefined}
+          aktivitaetLoeschen={quelle ? aktivitaetLoeschen : undefined}
+          aktivitaetDetails={quelle ? aktivitaetDetails : undefined}
         />
       ) : screen === 'kochen' ? (
         kochenPlanung ? (

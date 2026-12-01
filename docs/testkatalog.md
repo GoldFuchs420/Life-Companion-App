@@ -77,6 +77,7 @@
 | TC-REC-07 | FA-207 | absolutes Serien-Ende | Instanzen enden korrekt (Enddatum inklusive) |
 | TC-REC-08 | FA-213 | Serienlogik intern | im Systemkalender nur expandierte Einzel-Events; Serien-Record bleibt nur in der App-DB |
 | TC-REC-09 | FA-201 | Zeitumstellung DST | Instanz um 07:00 Ortszeit je Tag, keine 06:00/08:00-Verschiebung |
+| TC-REC-10 | FA-212 | Serien-Editing V1: Serie als Ganzes bearbeiten | Basisfelder + komplette Regelmenge ersetzt (transaktionell, alles oder nichts); FA-800: unbekannte ID/leerer Titel/Ende vor Start/ungueltige Regel sind strukturierte Fehler; Ganz-Serien-Loeschen raeumt recurrence (FK-Cascade) und calendar_sync (weiche Referenz) mit auf |
 
 ### TC-POR · PortionCalculator (FA-302/303/333)
 
@@ -313,18 +314,18 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 47):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 48):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem Maestro-Erweiterungs-Durchlauf (Rev. 47, 250 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem Maestro-Erweiterungs-Durchlauf (Rev. 48, 257 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
 | TC-ENE (5) | `tests/unit/energy.test.ts` | umgesetzt |
 | TC-UMR | `tests/unit/unitConverter.test.ts` | umgesetzt |
 | TC-NRM (04/05) | `tests/db/schema.test.ts`, `tests/db/dao.test.ts` + Lücken-Semantik im Aggregator | umgesetzt |
-| TC-REC (9) | `tests/unit/recurrence.test.ts` | umgesetzt |
+| TC-REC (9) + TC-REC-10 (FA-212) | `tests/unit/recurrence.test.ts` + `tests/db/aktivitaetBearbeiten.test.ts` (`src/core/aktivitaet/AktivitaetBearbeiten`) | umgesetzt: Resolver-Regeln (TC-REC-01..09) sowie Serien-Editing V1 - Serie nur als Ganzes: Basisfelder + komplette Regelmenge ersetzt (transaktional BEGIN/COMMIT mit Rollback), Regel-Validierung (Intervall >= 1, Wochentage-Liste, Monatstag 1..31, Jahrstag MM-TT inkl. Schaltjahr-Probe), Ganz-Serien-Loeschen inkl. calendar_sync-Aufraeumen; UI: Tap auf eine Instanz oeffnet den Bearbeiten-Dialog mit Vorbefuellung (`details()`), Regel-Chips mit Entfernen, Regel-Hinzufuegen, Loeschen erst nach zweitem Tap |
 | TC-POR (3) | `tests/unit/portion.test.ts` | umgesetzt |
 | TC-FIF (Teil 01–04) | `tests/db/stock.test.ts` | umgesetzt |
 | TC-AGG (5) | `tests/db/aggregator.test.ts` | umgesetzt |
