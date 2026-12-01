@@ -11,6 +11,8 @@ export interface KategorieZeile {
   name: string;
   /** Hex-Farbe fuer die Chip-Dot-Anzeige (seed: 001_categories.sql). */
   farbe: string;
+  /** Optionaler Icon-Schluessel (FA-901, Verwaltung FA-001-Rest). */
+  icon: string | null;
   sortierung: number;
 }
 
@@ -20,7 +22,7 @@ export class KategorieDao {
   /** Alle Kategorien in Anzeige-Reihenfolge (sortierung, dann ID als Tiebreaker). */
   liste(): KategorieZeile[] {
     return this.db.all<KategorieZeile>(
-      'SELECT id, name, farbe, sortierung FROM category ORDER BY sortierung, id',
+      'SELECT id, name, farbe, icon, sortierung FROM category ORDER BY sortierung, id',
     );
   }
 }

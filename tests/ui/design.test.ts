@@ -76,6 +76,7 @@ describe('Menueeintraege mit Icon + beschrifteter Flaeche (FA-002)', () => {
       'details',
       'bestand',
       'einstellungen',
+      'verwaltung',
     ]) {
       expect(APP_TSX).toContain(`'${bereich}'`);
     }
@@ -83,7 +84,7 @@ describe('Menueeintraege mit Icon + beschrifteter Flaeche (FA-002)', () => {
     expect(APP_TSX).toContain('aktiv={screen === b}');
   });
 
-  it('TabIcon deckt alle elf Bereiche mit je einer SVG-Form ab', () => {
+  it('TabIcon deckt alle zwoelf Bereiche mit je einer SVG-Form ab', () => {
     const icon = readFileSync(
       path.join(process.cwd(), 'src/view/design/TabIcon.tsx'),
       'utf8',
@@ -100,6 +101,7 @@ describe('Menueeintraege mit Icon + beschrifteter Flaeche (FA-002)', () => {
       'details',
       'bestand',
       'einstellungen',
+      'verwaltung',
     ]) {
       expect(icon).toContain(`case '${bereich}'`);
     }

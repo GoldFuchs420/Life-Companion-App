@@ -39,6 +39,8 @@ import { EnergieBilanz } from '../core/nutrition/EnergieBilanz';
 import { ProfilDaten } from '../core/db/ProfilDaten';
 import { STANDARD_SPRACHE, SPRACHEN, type Sprache } from '../core/i18n/I18n';
 import { VorlagenVerwaltung } from '../core/vorlage/VorlagenVerwaltung';
+import { KategorieVerwaltung } from '../core/verwaltung/KategorieVerwaltung';
+import { ZutatenVerwaltung } from '../core/verwaltung/ZutatenVerwaltung';
 import { BestandNaehrwerte, type BestandPostenDetail } from '../core/stock/BestandNaehrwerte';
 import { VerbrauchsVorschlaege, type VerbrauchsVorschlag } from '../core/stock/VerbrauchsVorschlaege';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
@@ -319,6 +321,18 @@ export class Datenquelle {
   vorlagen(): VorlagenVerwaltung {
     const aktiv = this.aktivesProfil;
     return new VorlagenVerwaltung(this.treiberFuer(aktiv));
+  }
+
+  /** FA-001-Rest: Kategorien-Verwaltung (CRUD) auf der DB des aktiven Profils. */
+  kategorienVerwaltung(): KategorieVerwaltung {
+    const aktiv = this.aktivesProfil;
+    return new KategorieVerwaltung(this.treiberFuer(aktiv));
+  }
+
+  /** FA-001-Rest: Zutaten-Verwaltung (Liste + Pflege) auf der DB des aktiven Profils. */
+  zutatenVerwaltung(): ZutatenVerwaltung {
+    const aktiv = this.aktivesProfil;
+    return new ZutatenVerwaltung(this.treiberFuer(aktiv));
   }
 
   /**
