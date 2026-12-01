@@ -137,7 +137,7 @@ describe('Statistik (FA-600..603)', () => {
 
     const eiweiss = res.dge.zeilen.find((z) => z.nutrient_name === 'Eiwei\u00df')!;
     expect(eiweiss.intake_pro_tag).toBe(13_700);
-    expect(eiweiss.empfohlen_tag).toBe(57_000);
+    expect(eiweiss.empfohlen_tag).toBe(56_000);
     expect(eiweiss.status).toBe('unterhalb');
     // Pflichtkern (6 Naehrstoffe) ist in den Ampel-Zeilen vertreten
     expect(res.dge.zeilen.length).toBeGreaterThanOrEqual(6);

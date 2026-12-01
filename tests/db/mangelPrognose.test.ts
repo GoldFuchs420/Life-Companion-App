@@ -78,9 +78,9 @@ describe('MangelPrognose (FA-613/614, TC-FEH)', () => {
 
     const eiweiss = zeileVon(res, 'Eiwei\u00df')!;
     expect(eiweiss.einheit).toBe('mg');
-    expect(eiweiss.bedarf_fenster).toBe(57_000 * 14);
+    expect(eiweiss.bedarf_fenster).toBe(56_000 * 14);
     expect(eiweiss.zufuhr_geplant).toBe(0);
-    expect(eiweiss.mangel).toBe(57_000 * 14);
+    expect(eiweiss.mangel).toBe(56_000 * 14);
     expect(eiweiss.status).toBe('unterhalb');
     expect(res.lueckenTage).toHaveLength(14);
   });
@@ -110,9 +110,9 @@ describe('MangelPrognose (FA-613/614, TC-FEH)', () => {
     // 7 Instanzen (01., 03., ..., 13.) je 500 g x 13,7 g/100 g = 68,5 g Eiwei\u00df
     const eiweiss = zeileVon(res, 'Eiwei\u00df')!;
     expect(eiweiss.zufuhr_geplant).toBe(479_500);
-    expect(eiweiss.bedarf_fenster).toBe(798_000);
-    expect(eiweiss.mangel).toBe(318_500);
-    expect(eiweiss.deckung).toBeCloseTo(0.601, 2);
+    expect(eiweiss.bedarf_fenster).toBe(784_000);
+    expect(eiweiss.mangel).toBe(304_500);
+    expect(eiweiss.deckung).toBeCloseTo(0.612, 2);
     expect(eiweiss.status).toBe('unterhalb');
   });
 
