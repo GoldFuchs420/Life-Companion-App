@@ -45,6 +45,15 @@ export interface FehlbestandsPosition {
   einheit: 'g' | 'ml';
 }
 
+/** FA-409: eine Zeile des Preis-/Mengenverlaufs einer Zutat (Menge in g/ml). */
+export interface EinkaufVerlaufZeile {
+  datum: string;
+  menge: number;
+  einheit: 'g' | 'ml';
+  preis: number | null;
+  markt: string | null;
+}
+
 export interface EinkaufsplanErgebnis {
   von: string;
   bis: string;
@@ -189,6 +198,51 @@ export class Einkaufsplanung {
       })),
     );
     return purchase_id;
+  }
+
+  /**
+   * FA-409: Preis-/Mengenverlauf je Zutat (aeltester Einkauf zuerst, FA-800-
+   * sicher: ohne Historie eine leere Liste).
+   */
+  verlauf(ingredientId: string): EinkaufVerlaufZeile[] {
+    return this.db
+      .all<{
+        datum: string;
+        menge: number;
+        einheit: string;
+        preis: number | null;
+        markt: string | null;
+      }>(
+        'SELECT p.datum, pi.menge, pi.einheit, pi.preis, s.name AS markt ' +
+        'FROM purchase_item pi JOIN purchase p ON p.id = pi.purchase_id ' +
+        'LEFT JOIN store s ON s.id = p.markt_id ' +
+        'WHERE pi.ingredient_id = ? ORDER BY p.datum ASC, pi.id ASC',
+        [ingredientId],
+      )
+      .map((r) => ({
+        datum: r.datum,
+        menge: r.menge,
+        einheit: r.einheit === 'ml' ? 'ml' : 'g',
+        preis: r.preis,
+        markt: r.markt,
+      }));
+  }
+
+  /**
+   * FA-408: Markt des letzten Einkaufs DIESER Zutat (fuer die Vorbefuellung
+   * beim Einkauf; null ohne Historie oder wenn ohne Markt gekauft wurde).
+   */
+  marktVorschlagFuer(ingredientId: string): string | null {
+    return (
+      this.db
+        .all<{ markt: string | null }>(
+          'SELECT s.name AS markt FROM purchase_item pi ' +
+          'JOIN purchase p ON p.id = pi.purchase_id JOIN store s ON s.id = p.markt_id ' +
+          'WHERE pi.ingredient_id = ? ORDER BY p.datum DESC, pi.id DESC LIMIT 1',
+          [ingredientId],
+        )
+        .at(0)?.markt ?? null
+    );
   }
 
   /** FA-408: Maerkte aus der Einkauf-Historie (haeufigster zuerst, leer = keine). */
