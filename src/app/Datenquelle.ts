@@ -38,6 +38,7 @@ import { NaehrwertDetail } from '../core/nutrition/NaehrwertDetail';
 import { EnergieBilanz } from '../core/nutrition/EnergieBilanz';
 import { ProfilDaten } from '../core/db/ProfilDaten';
 import { STANDARD_SPRACHE, SPRACHEN, type Sprache } from '../core/i18n/I18n';
+import { VorlagenVerwaltung } from '../core/vorlage/VorlagenVerwaltung';
 import { BestandNaehrwerte, type BestandPostenDetail } from '../core/stock/BestandNaehrwerte';
 import { VerbrauchsVorschlaege, type VerbrauchsVorschlag } from '../core/stock/VerbrauchsVorschlaege';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
@@ -312,6 +313,12 @@ export class Datenquelle {
   profilDaten(): ProfilDaten {
     const aktiv = this.aktivesProfil;
     return new ProfilDaten(this.treiberFuer(aktiv), aktiv.id, aktiv.name);
+  }
+
+  /** FA-208/209: Vorlagen-Verwaltung (CRUD) auf der DB des aktiven Profils. */
+  vorlagen(): VorlagenVerwaltung {
+    const aktiv = this.aktivesProfil;
+    return new VorlagenVerwaltung(this.treiberFuer(aktiv));
   }
 
   /**

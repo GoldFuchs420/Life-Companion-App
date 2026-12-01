@@ -38,6 +38,7 @@ import { verbindeBackend } from './src/app/BackendVerdrahtung';
 import type { SucheViewModel } from './src/view/suche/SucheViewModel';
 import type { RezeptEntwurfAusDraft } from './src/core/suche/RezeptSuche';
 import { I18n, type Sprache } from './src/core/i18n/I18n';
+import type { VorlageEntwurf, VorlageZeile } from './src/core/vorlage/VorlagenVerwaltung';
 import EinstellungenScreen from './src/view/einstellungen/EinstellungenScreen';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
@@ -242,6 +243,39 @@ export default function App() {
     }
   }
 
+  // FA-208: Vorlagen-Liste fuer Verwaltung + "Aus Vorlage"-Chips (frisch je Aufruf, FA-852).
+  function vorlagenLader(): VorlageZeile[] {
+    if (!quelle) return [];
+    try {
+      return quelle.vorlagen().liste();
+    } catch {
+      return []; // FA-800: leere Liste statt Absturz
+    }
+  }
+
+  // FA-208: speichert eine Vorlage (anlegen oder aendern); FA-800-Hinweis oder null.
+  function vorlageSpeichern(id: number | null, entwurf: VorlageEntwurf): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      if (id == null) quelle.vorlagen().anlegen(entwurf);
+      else quelle.vorlagen().aendern(id, entwurf);
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // FA-208/801: loescht eine Vorlage; in Benutzung -> kenntlicher FA-800-Hinweis.
+  function vorlageLoeschen(id: number): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      quelle.vorlagen().loeschen(id);
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
   function profilSpeichern(a: ProfilAenderung): string | null {
     if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
     try {
@@ -372,6 +406,9 @@ export default function App() {
           profilLoeschen={quelle ? profilLoeschen : undefined}
           profilDatenLader={quelle ? profilDatenLader : undefined}
           profilSpeichern={quelle ? profilSpeichern : undefined}
+          vorlagenLader={quelle ? vorlagenLader : undefined}
+          vorlageSpeichern={quelle ? vorlageSpeichern : undefined}
+          vorlageLoeschen={quelle ? vorlageLoeschen : undefined}
           aktivitaetErstellen={quelle ? aktivitaetErstellen : undefined}
           aktivitaetBearbeiten={quelle ? aktivitaetBearbeiten : undefined}
           aktivitaetLoeschen={quelle ? aktivitaetLoeschen : undefined}

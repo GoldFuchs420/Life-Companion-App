@@ -15,6 +15,7 @@ import type { ProfilEintrag } from '../../core/db/ProfilVerwaltung';
 import { I18n } from '../../core/i18n/I18n';
 import type { AktivitaetDetails } from '../../core/aktivitaet/AktivitaetBearbeiten';
 import type { RecurrenceInput } from '../../core/dao/ActivityDao';
+import type { VorlageZeile } from '../../core/vorlage/VorlagenVerwaltung';
 import { useWochenansicht } from './useWochenansicht';
 import type { WochenansichtLader } from './WochenansichtViewModel';
 import { kategorieFarbe } from '../design/Tokens';
@@ -61,6 +62,9 @@ export default function WochenansichtScreen({
   profilLoeschen,
   profilDatenLader,
   profilSpeichern,
+  vorlagenLader,
+  vorlageSpeichern,
+  vorlageLoeschen,
   aktivitaetErstellen,
   aktivitaetBearbeiten,
   aktivitaetLoeschen,
@@ -80,6 +84,15 @@ export default function WochenansichtScreen({
   profilLoeschen?: (id: string) => string | null;
   /** FA-101/102: laedt die Profildaten des aktiven Profils (null = noch keine Zeile, FA-800). */
   profilDatenLader?: () => ProfilDatenZeile | null;
+  /** FA-208: Vorlagen-Liste fuer Verwaltung und "Aus Vorlage"-Chips (frisch je Aufruf). */
+  vorlagenLader?: () => VorlageZeile[];
+  /** FA-208: speichert eine Vorlage (id null = anlegen); liefert FA-800-Hinweis oder null. */
+  vorlageSpeichern?: (
+    id: number | null,
+    entwurf: { titel: string; beschreibung?: string | null; kategorie_id: number; dauer_min: number; kcal_pro_stunde: number | null },
+  ) => string | null;
+  /** FA-208/801: loescht eine Vorlage; in Benutzung -> kenntlicher FA-800-Hinweis. */
+  vorlageLoeschen?: (id: number) => string | null;
   /** FA-101: speichert die Profildaten; liefert FA-800-Hinweis oder null bei Erfolg. */
   profilSpeichern?: (aenderung: {
     geburtsdatum: string;
@@ -223,6 +236,7 @@ export default function WochenansichtScreen({
     setNeuDauer('60');
     setNeuKategorie(liste[0]?.id ?? null);
     setNeuHinweis(null);
+    vorlageChipsLaden(); // FA-209: Chips "Aus Vorlage" frisch je Oeffnen
   }
 
   function neuSpeichern(): void {
@@ -252,6 +266,111 @@ export default function WochenansichtScreen({
       return;
     }
     setNeuTag(null);
+  }
+
+  // FA-208/209: Vorlagen-Verwaltung + "Aus Vorlage"-Chips im Neu-Dialog.
+  const [vorlagenOffen, setVorlagenOffen] = useState(false);
+  const [vorlageListe, setVorlageListe] = useState<VorlageZeile[]>([]);
+  const [vorlageHinweis, setVorlageHinweis] = useState<string | null>(null);
+  const [neuVorlageTitel, setNeuVorlageTitel] = useState('');
+  const [neuVorlageDauer, setNeuVorlageDauer] = useState('60');
+  const [neuVorlageKcal, setNeuVorlageKcal] = useState('');
+  const [neuVorlageKat, setNeuVorlageKat] = useState<number | null>(null);
+  const [vorlageKcalEntwurf, setVorlageKcalEntwurf] = useState<Record<number, string>>({});
+
+  function vorlageChipsLaden(): void {
+    try {
+      setVorlageListe(vorlagenLader?.() ?? []);
+    } catch {
+      setVorlageListe([]); // FA-800: leere Liste statt Absturz
+    }
+  }
+
+  function vorlagenOeffnen(): void {
+    vorlageChipsLaden();
+    setNeuVorlageKat(liste[0]?.id ?? null);
+    setVorlageHinweis(null);
+    setVorlagenOffen(true);
+  }
+
+  /** FA-209: Werte aus der Vorlage uebernehmen; Zeitraum bleibt anpassbar. */
+  function vorlageUebernehmen(v: VorlageZeile): void {
+    neuOeffnen(modell?.von ?? new Date().toISOString().slice(0, 10));
+    setNeuTitel(v.titel);
+    setNeuDauer(String(v.dauer_min));
+    setNeuKategorie(v.kategorie_id);
+    setVorlagenOffen(false);
+  }
+
+  function vorlageZeileSpeichern(v: VorlageZeile): void {
+    if (!vorlageSpeichern) return;
+    const roh = vorlageKcalEntwurf[v.id];
+    const kcal =
+      roh === undefined || roh.trim().length === 0
+        ? v.kcal_pro_stunde
+        : Number(roh.replace(',', '.'));
+    const fehler = vorlageSpeichern(v.id, {
+      titel: v.titel,
+      beschreibung: v.beschreibung,
+      kategorie_id: v.kategorie_id,
+      dauer_min: v.dauer_min,
+      kcal_pro_stunde: kcal,
+    });
+    if (fehler) {
+      setVorlageHinweis(fehler); // FA-800: Dialog bleibt offen
+      return;
+    }
+    setVorlageHinweis(null);
+    vorlageChipsLaden();
+  }
+
+  function vorlageZeileLoeschen(id: number): void {
+    const fehler = vorlageLoeschen?.(id);
+    if (fehler) {
+      setVorlageHinweis(fehler); // FA-800: z. B. VORLAGE_IN_BENUTZUNG
+      return;
+    }
+    setVorlageHinweis(null);
+    vorlageChipsLaden();
+  }
+
+  function vorlageNeuSpeichern(): void {
+    if (!vorlageSpeichern) return;
+    const dauer = Number.parseInt(neuVorlageDauer, 10);
+    const kcal =
+      neuVorlageKcal.trim().length === 0 ? null : Number(neuVorlageKcal.replace(',', '.'));
+    const fehler = vorlageSpeichern(null, {
+      titel: neuVorlageTitel,
+      kategorie_id: neuVorlageKat ?? 0,
+      dauer_min: dauer,
+      kcal_pro_stunde: kcal,
+    });
+    if (fehler) {
+      setVorlageHinweis(fehler); // FA-800: strukturierte Fehlercodes als Hinweis
+      return;
+    }
+    setNeuVorlageTitel('');
+    setNeuVorlageDauer('60');
+    setNeuVorlageKcal('');
+    setVorlageHinweis(null);
+    vorlageChipsLaden();
+  }
+
+  /** FA-208: aktuelle Bearbeiten-Werte als neue Vorlage sichern (kcal/h spaeter pflegbar). */
+  function alsVorlageSpeichern(): void {
+    if (!vorlageSpeichern) return;
+    const dauer = Number.parseInt(editDauer, 10);
+    const fehler = vorlageSpeichern(null, {
+      titel: editTitel,
+      kategorie_id: editKategorie ?? 0,
+      dauer_min: dauer,
+      kcal_pro_stunde: null,
+    });
+    if (fehler) {
+      setEditHinweis(fehler); // FA-800: Dialog bleibt offen
+      return;
+    }
+    setEditHinweis(null);
   }
 
   // FA-212: Serie nur als Ganzes bearbeiten - der Tap auf eine Instanz
@@ -416,6 +535,14 @@ export default function WochenansichtScreen({
       ) : null}
       {profilListe && profilListe.length > 0 && aktivesProfil ? (
         <View style={styles.verwaltung}>
+          <TouchableOpacity
+            testID="vorlagen-verwalten"
+            style={styles.verwaltungsButton}
+            onPress={vorlagenOeffnen}
+            accessibilityLabel={i18n.t('vorlagen_button')}
+          >
+            <Text style={styles.verwaltungsText}>{i18n.t('vorlagen_button')}</Text>
+          </TouchableOpacity>
           <TouchableOpacity
             testID="profil-bearbeiten"
             style={styles.verwaltungsButton}
@@ -660,6 +787,24 @@ export default function WochenansichtScreen({
               placeholder={i18n.t('neu_titel')}
               placeholderTextColor="#616161"
             />
+            {vorlageListe.length > 0 ? (
+              <View style={styles.zeile}>
+                {vorlageListe.map((v) => (
+                  <TouchableOpacity
+                    key={v.id}
+                    testID={`vorlage-chip-${v.id}`}
+                    style={styles.chip}
+                    onPress={() => {
+                      setNeuTitel(v.titel);
+                      setNeuDauer(String(v.dauer_min));
+                      setNeuKategorie(v.kategorie_id);
+                    }}
+                  >
+                    <Text style={styles.chipText}>{v.titel}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : null}
             <View style={styles.zeile}>
               <TextInput
                 testID="neu-start"
@@ -705,6 +850,113 @@ export default function WochenansichtScreen({
               </TouchableOpacity>
             </View>
           </View>
+        </View>
+      ) : null}
+      {vorlagenOffen ? (
+        <View style={styles.overlay} testID="vorlagen-dialog">
+          <ScrollView style={styles.dialogScroll} contentContainerStyle={styles.dialog}>
+            <Text style={styles.dialogTitel}>{i18n.t('vorlagen_titel')}</Text>
+            {vorlageListe.map((v) => (
+              <View key={v.id} style={styles.vorlageZeile}>
+                <TouchableOpacity
+                  testID={`vorlage-verwenden-${v.id}`}
+                  style={styles.vorlageChip}
+                  onPress={() => vorlageUebernehmen(v)}
+                >
+                  <Text style={styles.vorlageName}>{v.titel}</Text>
+                  <Text style={styles.vorlageMeta}>
+                    {v.dauer_min} min{' \u00b7 '}
+                    {v.kcal_pro_stunde != null
+                      ? `${v.kcal_pro_stunde} kcal/h`
+                      : i18n.t('vorlage_ohne_kcal')}
+                  </Text>
+                </TouchableOpacity>
+                <TextInput
+                  testID={`vorlage-kcal-${v.id}`}
+                  style={[styles.eingabe, styles.eingabeKlein]}
+                  value={vorlageKcalEntwurf[v.id] ?? (v.kcal_pro_stunde != null ? String(v.kcal_pro_stunde) : '')}
+                  onChangeText={(t) => setVorlageKcalEntwurf({ ...vorlageKcalEntwurf, [v.id]: t })}
+                  keyboardType="numeric"
+                  placeholder={i18n.t('vorlage_kcal_platzhalter')}
+                  placeholderTextColor="#616161"
+                />
+                <View style={styles.dialogButtons}>
+                  <TouchableOpacity
+                    testID={`vorlage-speichern-${v.id}`}
+                    style={styles.dialogButton}
+                    onPress={() => vorlageZeileSpeichern(v)}
+                  >
+                    <Text style={styles.dialogButtonText}>{i18n.t('profil_speichern')}</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    testID={`vorlage-loeschen-${v.id}`}
+                    style={styles.dialogButton}
+                    onPress={() => vorlageZeileLoeschen(v.id)}
+                  >
+                    <Text style={styles.dialogButtonText}>{i18n.t('edit_loeschen')}</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ))}
+            <Text style={styles.dialogText}>{i18n.t('vorlage_neu')}</Text>
+            <TextInput
+              testID="vorlage-neu-titel"
+              style={styles.eingabe}
+              value={neuVorlageTitel}
+              onChangeText={setNeuVorlageTitel}
+              placeholder={i18n.t('neu_titel')}
+              placeholderTextColor="#616161"
+            />
+            <View style={styles.zeile}>
+              <TextInput
+                testID="vorlage-neu-dauer"
+                style={[styles.eingabe, styles.eingabeHalb]}
+                value={neuVorlageDauer}
+                onChangeText={setNeuVorlageDauer}
+                keyboardType="numeric"
+                placeholder={i18n.t('neu_dauer')}
+                placeholderTextColor="#616161"
+              />
+              <TextInput
+                testID="vorlage-neu-kcal"
+                style={[styles.eingabe, styles.eingabeHalb]}
+                value={neuVorlageKcal}
+                onChangeText={setNeuVorlageKcal}
+                keyboardType="numeric"
+                placeholder={i18n.t('vorlage_kcal_platzhalter')}
+                placeholderTextColor="#616161"
+              />
+            </View>
+            <View style={styles.zeile}>
+              {liste.map((k) => {
+                const aktiv = neuVorlageKat === k.id;
+                return (
+                  <TouchableOpacity
+                    key={k.id}
+                    testID={`vorlage-neu-kat-${k.id}`}
+                    style={[styles.chip, aktiv && styles.chipAktiv]}
+                    onPress={() => setNeuVorlageKat(k.id)}
+                  >
+                    <View style={[styles.chipDot, { backgroundColor: k.farbe }]} />
+                    <Text style={[styles.chipText, aktiv && styles.chipTextAktiv]}>{k.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {vorlageHinweis ? <Text style={styles.fehlerText} testID="vorlage-hinweis">{vorlageHinweis}</Text> : null}
+            <View style={styles.dialogButtons}>
+              <TouchableOpacity testID="vorlage-neu-speichern" style={styles.dialogButton} onPress={vorlageNeuSpeichern}>
+                <Text style={styles.dialogButtonText}>{i18n.t('profil_speichern')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="vorlagen-schliessen"
+                style={styles.dialogButton}
+                onPress={() => setVorlagenOffen(false)}
+              >
+                <Text style={styles.dialogButtonText}>{i18n.t('profil_abbrechen')}</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
         </View>
       ) : null}
       {editZiel ? (
@@ -865,6 +1117,13 @@ export default function WochenansichtScreen({
             <TouchableOpacity testID="edit-regel-hinzu" style={styles.dialogButton} onPress={regelHinzufuegen}>
               <Text style={styles.dialogButtonText}>{i18n.t('edit_regel_hinzu')}</Text>
             </TouchableOpacity>
+            <TouchableOpacity
+              testID="edit-als-vorlage"
+              style={styles.dialogButton}
+              onPress={alsVorlageSpeichern}
+            >
+              <Text style={styles.dialogButtonText}>{i18n.t('vorlage_als_speichern')}</Text>
+            </TouchableOpacity>
             {editHinweis ? <Text style={styles.fehlerText} testID="edit-hinweis">{editHinweis}</Text> : null}
             <View style={styles.dialogButtons}>
               <TouchableOpacity
@@ -981,6 +1240,17 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   eingabeHalb: { flex: 1, marginRight: 8 },
+  eingabeKlein: { minWidth: 90, maxWidth: 120 },
+  vorlageZeile: {
+    borderWidth: 1,
+    borderColor: '#2A2A2A',
+    borderRadius: 6,
+    padding: 8,
+    marginBottom: 8,
+  },
+  vorlageChip: { marginBottom: 6 },
+  vorlageName: { color: '#FFFFFF', fontWeight: '600' },
+  vorlageMeta: { color: '#BDBDBD', fontSize: 12 },
   dialogButtons: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: 4 },
   dialogButton: {
     backgroundColor: '#2E2E2E',
