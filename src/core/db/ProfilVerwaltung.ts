@@ -22,13 +22,16 @@ export interface ProfilEintrag {
 
 export class ProfilFehler extends Error {
   constructor(
-    readonly code: 'PROFIL_UNBEKANNT' | 'LETZTES_PROFIL',
+    readonly code: 'PROFIL_UNBEKANNT' | 'LETZTES_PROFIL' | 'NAME_UNGUELTIG',
     message: string,
   ) {
     super(message);
     this.name = 'ProfilFehler';
   }
 }
+
+/** FA-800-Grenzen fuer Profilnamen. */
+export const PROFIL_NAME_MAX = 80;
 
 export class ProfilVerwaltung {
   constructor(private readonly app: DbDriver) {}
@@ -67,5 +70,30 @@ export class ProfilVerwaltung {
     this.app.run('DELETE FROM profile_registry WHERE id = ?', [id]);
     loescheDatei(eintrag.db_datei);
     return eintrag;
+  }
+
+  /**
+   * FA-100: Profil umbenennen - nur der Anzeigename in der Registry aendert
+   * sich, ID und DB-Datei (und damit alle Daten) bleiben unberuehrt.
+   * FA-800: leere/zulanger Name -> strukturierter NAME_UNGUELTIG-Fehler,
+   * unbekannte ID -> PROFIL_UNBEKANNT.
+   */
+  benennenUm(id: string, neuerName: string): ProfilEintrag {
+    const name = neuerName.trim();
+    if (name.length === 0) {
+      throw new ProfilFehler('NAME_UNGUELTIG', 'Der Profilname darf nicht leer sein (FA-800)');
+    }
+    if (name.length > PROFIL_NAME_MAX) {
+      throw new ProfilFehler(
+        'NAME_UNGUELTIG',
+        `Der Profilname ist zu lang (max. ${PROFIL_NAME_MAX} Zeichen, FA-800)`,
+      );
+    }
+    const eintrag = this.profile().find((p) => p.id === id);
+    if (!eintrag) {
+      throw new ProfilFehler('PROFIL_UNBEKANNT', `Profil ${id} ist nicht registriert (FA-800)`);
+    }
+    this.app.run('UPDATE profile_registry SET name = ? WHERE id = ?', [name, id]);
+    return { ...eintrag, name };
   }
 }
