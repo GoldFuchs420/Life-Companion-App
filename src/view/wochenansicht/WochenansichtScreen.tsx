@@ -17,12 +17,13 @@ import type { AktivitaetDetails } from '../../core/aktivitaet/AktivitaetBearbeit
 import type { RecurrenceInput } from '../../core/dao/ActivityDao';
 import { useWochenansicht } from './useWochenansicht';
 import type { WochenansichtLader } from './WochenansichtViewModel';
+import { kategorieFarbe } from '../design/Tokens';
 
 function uhrzeit(iso: string): string {
   return iso.slice(11, 16);
 }
 
-function instanzZeile(inst: KalenderInstanz, onOeffnen: () => void) {
+function instanzZeile(inst: KalenderInstanz, farbe: string, onOeffnen: () => void) {
   return (
     <TouchableOpacity
       key={`${inst.aktivitaet_id}-${inst.start}`}
@@ -31,6 +32,10 @@ function instanzZeile(inst: KalenderInstanz, onOeffnen: () => void) {
       onPress={onOeffnen}
       accessibilityLabel={`${inst.titel} ${inst.start}`}
     >
+      <View
+        style={[styles.instanzFarbe, { backgroundColor: farbe }]}
+        testID={`instanz-farbe-${inst.aktivitaet_id}-${inst.start}`}
+      />
       <Text style={styles.instanzZeit}>
         {uhrzeit(inst.start)}{'\u2013'}{uhrzeit(inst.ende)}
       </Text>
@@ -415,8 +420,15 @@ export default function WochenansichtScreen({
               <Text style={styles.leer}>-</Text>
             ) : (
               tag.instanzen.map((inst) =>
-                instanzZeile(inst, () =>
-                  editOeffnen(inst.aktivitaet_id, inst.start, inst.titel, inst.kategorie_id, inst.prioritaet),
+                instanzZeile(
+                  inst,
+                  // FA-901: Kategorie-Farbe sichtbar im Kalender; ohne Seed-Farbe deterministische Palette
+                  kategorieFarbe(
+                    kategorien?.find((k) => k.id === inst.kategorie_id)?.farbe,
+                    inst.kategorie_id,
+                  ),
+                  () =>
+                    editOeffnen(inst.aktivitaet_id, inst.start, inst.titel, inst.kategorie_id, inst.prioritaet),
                 ),
               )
             )}
@@ -745,16 +757,19 @@ const styles = StyleSheet.create({
   tagKopf: { color: '#BDBDBD', fontWeight: '600', marginBottom: 4 },
   leer: { color: '#616161' },
   instanz: {
+    flexDirection: 'row',
+    alignItems: 'center',
     backgroundColor: '#1E1E1E',
     borderRadius: 6,
     padding: 8,
     marginBottom: 4,
-    borderLeftWidth: 3,
-    borderLeftColor: '#4CAF50',
+    minHeight: 48,
   },
-  konflikt: { borderLeftColor: '#F44336' },
+  // FA-901: Kategorie-Farbe als klarer Punkt vor der Instanz
+  instanzFarbe: { width: 10, height: 10, borderRadius: 5, marginRight: 8 },
+  konflikt: { borderLeftWidth: 3, borderLeftColor: '#F44336' },
   gefiltert: { opacity: 0.4 },
-  instanzZeit: { color: '#9E9E9E', fontSize: 12 },
+  instanzZeit: { color: '#9E9E9E', fontSize: 12, marginRight: 8 },
   instanzTitel: { color: '#FFFFFF', fontSize: 14 },
   filterHinweis: { color: '#757575', fontSize: 11 },
   summe: { color: '#BDBDBD', paddingVertical: 8 },
