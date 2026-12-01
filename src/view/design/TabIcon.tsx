@@ -19,7 +19,8 @@ export type TabBereich =
   | 'statistik'
   | 'einkauf'
   | 'details'
-  | 'bestand';
+  | 'bestand'
+  | 'einstellungen';
 
 /** Eine Icon-Form als SVG-Kind (viewBox 0 0 24 24, stroke-basiert). */
 function form(bereich: TabBereich, farbe: string): React.ReactNode {
@@ -92,6 +93,16 @@ function form(bereich: TabBereich, farbe: string): React.ReactNode {
         <>
           <Path d="M4 8l8-4 8 4v9l-8 4-8-4V8z" {...s} />
           <Path d="M4 8l8 4 8-4M12 12v8" {...s} />
+        </>
+      );
+    case 'einstellungen':
+      return (
+        <>
+          <Circle cx={12} cy={12} r={3.2} {...s} />
+          <Path
+            d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"
+            {...s}
+          />
         </>
       );
   }

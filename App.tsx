@@ -37,7 +37,8 @@ import type { BackendClient } from './src/backend/client/BackendClient';
 import { verbindeBackend } from './src/app/BackendVerdrahtung';
 import type { SucheViewModel } from './src/view/suche/SucheViewModel';
 import type { RezeptEntwurfAusDraft } from './src/core/suche/RezeptSuche';
-import { I18n } from './src/core/i18n/I18n';
+import { I18n, type Sprache } from './src/core/i18n/I18n';
+import EinstellungenScreen from './src/view/einstellungen/EinstellungenScreen';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
 import type { Rezeptbuch } from './src/core/rezeptbuch/Rezeptbuch';
@@ -66,8 +67,20 @@ export default function App() {
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
   const [screen, setScreen] = useState<
-    'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte' | 'suche' | 'statistik' | 'einkauf' | 'details' | 'bestand'
+    | 'woche'
+    | 'kochen'
+    | 'mangel'
+    | 'rezeptbuch'
+    | 'rezepte'
+    | 'suche'
+    | 'statistik'
+    | 'einkauf'
+    | 'details'
+    | 'bestand'
+    | 'einstellungen'
   >('woche');
+  // FA-106: Sprachwechsel zur Laufzeit -> Re-Render der beschrifteten Screens.
+  const [, setSpracheTick] = useState(0);
   const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
   const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
   const [mangelPrognose, setMangelPrognose] = useState<MangelPrognose | null>(null);
@@ -198,6 +211,37 @@ export default function App() {
     }
   }
 
+  // FA-106: Sprache wechseln (I18n-Instanz + Persistenz in app_settings).
+  function spracheWechseln(s: Sprache): void {
+    i18n.setSprache(s);
+    try {
+      quelle?.spracheSetzen(s);
+    } catch {
+      // FA-800: Laufzeit-Wechsel wirkt trotzdem, Persistenz folgt spaeter.
+    }
+    setSpracheTick((t) => t + 1);
+  }
+
+  function waehrungLaden(): string | null {
+    if (!quelle) return null;
+    try {
+      return quelle.profilDaten().lade()?.waehrung ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  // FA-106: Waehrung nur aendern, wenn das Profil bereits Daten hat (FA-800).
+  function waehrungSpeichern(w: string): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      const ok = quelle.profilDaten().setzeWaehrung(w);
+      return ok ? null : i18n.t('einstellung_profil_erst');
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
   function profilSpeichern(a: ProfilAenderung): string | null {
     if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
     try {
@@ -302,7 +346,7 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche', 'statistik', 'einkauf', 'details', 'bestand'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche', 'statistik', 'einkauf', 'details', 'bestand', 'einstellungen'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
@@ -392,6 +436,14 @@ export default function App() {
         )
       ) : screen === 'bestand' ? (
         <BestandScreen lader={bestandLader ?? undefined} verwendeLader={verwendeLader ?? undefined} i18n={i18n} />
+      ) : screen === 'einstellungen' ? (
+        <EinstellungenScreen
+          i18n={i18n}
+          aktiveSprache={i18n.sprache}
+          onSprache={spracheWechseln}
+          waehrungLader={waehrungLaden}
+          waehrungSpeichern={waehrungSpeichern}
+        />
       ) : screen === 'einkauf' ? (
         einkaufsplanung ? (
           <EinkaufsplanungScreen planung={einkaufsplanung} i18n={i18n} />
