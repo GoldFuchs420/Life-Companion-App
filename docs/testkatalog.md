@@ -303,11 +303,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 20):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 21):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Export/Import-Durchlauf (Rev. 20, 129 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-Profil-Vergleich-Durchlauf (Rev. 21, 131 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -327,6 +327,7 @@ Automatisierte Abdeckung nach dem M3-Export/Import-Durchlauf (Rev. 20, 129 Tests
 | TC-FEH (01–04, 06) | `tests/db/mangelPrognose.test.ts` (`MangelPrognose`, FA-613/614) | umgesetzt: Standard-Fenster 14 Tage (01), Fenster-Grenzen 1–365 mit Hinweis statt Absturz (02), Bedarf × Fenster − geplante Zufuhr inkl. Serien-Instanzen (03), Vorschlagsreihenfolge vorrätig → lokal → extern (04), Lücken-Tage gekennzeichnet / unvollständig ≠ 0 (06); TC-FEH-05 (Tap-Übernahme) folgt mit der UI-Schicht |
 | FA-505/506 (Backend-Client, Handshake-Retry) | `tests/backend/backendClient.test.ts` | umgesetzt: Handshake mit 5 Versuchen und verdoppelndem Backoff, Major-Mismatch blockiert (VERSION_MISMATCH), Dauer-Scheitern → `HandshakeFehler` mit Fallback `app_ohne_backend` (FA-800), `anforden()` reicht Fehlerkoerper strukturiert durch; Loopback-Integrationstest gegen den echten Proxy-Server |
 | TC-EXP (01–04) | `tests/db/exportImport.test.ts` (`ExportRepository`, FA-104) | umgesetzt: Export-Bundle inkl. schema_version aus db_meta (01), Round-Trip auf frischer Installation inkl. Kalender-Eintraege (02), Versionskonflikt → Hinweis statt Halbaufnahme (03), invalide Datei → klarer Fehler statt Absturz (FA-800, 04) |
-| TC-EXP-05, TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
+| TC-EXP-05 (FA-103, Zwei-Profile-Vergleich) | `tests/db/profilVergleich.test.ts` (`ProfilVergleich`/`profilSeite`) | umgesetzt: zwei Profil-DBs nebeneinander – Statistiken (Gesamtzeit, kcal-Verbrauch aus Vorlagen kcal/h), Kategoriezeit je Profil, kcal ø/Tag via Atwater (O-2); unvollständig erfasste Tage kenntlich gemacht statt stiller 0-Durchschnitte (FA-341/FA-800) |
+| TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).
