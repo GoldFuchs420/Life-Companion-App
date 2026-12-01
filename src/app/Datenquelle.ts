@@ -32,6 +32,7 @@ import {
 } from '../core/db/ProfilVerwaltung';
 import { ActivityRepository } from '../core/activity/ActivityRepository';
 import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
+import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
 
 export const AKTIV_PROFIL_SCHLUESSEL = 'aktiv_profil';
@@ -164,6 +165,19 @@ export class Datenquelle {
    */
   kategorieLader(): () => KategorieZeile[] {
     return () => new KategorieDao(this.treiberFuer(this.aktivesProfil)).liste();
+  }
+
+  /** Kochen-Planung (FA-300) auf der DB des aktiven Profils. */
+  kochenPlanung(): KochenPlanung {
+    return new KochenPlanung(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /** ID der Kochen/Rezepte-Kategorie (FA-210); null falls sie fehlt (FA-800-Hinweis im Screen). */
+  kochenKategorieId(): number | null {
+    return (
+      this.treiberFuer(this.aktivesProfil)
+        .all<{ id: number }>("SELECT id FROM category WHERE name = 'Kochen/Rezepte'")[0]?.id ?? null
+    );
   }
 
   /** Alle Profil-Treiber schliessen (app.db bleibt offen). */
