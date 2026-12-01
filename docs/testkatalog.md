@@ -315,7 +315,7 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Wochenansicht-Durchlauf (Rev. 25, 147 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-Wochenansicht-Durchlauf (Rev. 25, 148 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -339,7 +339,7 @@ Automatisierte Abdeckung nach dem M3-Wochenansicht-Durchlauf (Rev. 25, 147 Tests
 | TC-START (01–03) | `tests/backend/backendStart.test.ts` (`BackendStartProzess`, FA-500 P1/P9) | umgesetzt: 127.0.0.1-Bind mit freiem Port, idempotenter Start (01), BackendClient-Handshake gegen den echten Server + Stopp → FA-800-Fallback `app_ohne_backend` + Wiederanlauf (02), strukturierter BackendStartFehler statt Absturz (03); nodejs-mobile-Glue bleibt dünn und ruft nur `starten()`/`stoppen()` |
 | TC-I18N (01–03, Grundlage) | `tests/unit/i18n.test.ts` (`src/core/i18n/I18n.ts`, FA-106) | umgesetzt: fünf Sprachen DE/EN/FR/IT/ES mit Vollständigkeits-Check je Schüssel (01), Deutsch-Fallback bei fehlender Übersetzung statt roher Keys + Sprachwechsel zur Laufzeit (02), Währung folgt Profil-Einstellung (Standard EUR, Intl mit FA-800-Fallback) (03); die Maestro-Flows bleiben bei TC-UI-10 |
 | TC-DBC (01–09) | `tests/db/schema.test.ts`, `tests/db/dbCompat.test.ts` (`seedCheck`, `ProfilVerwaltung`) | umgesetzt: Migrationen auf frischer Datei + Upgrade-Pfad auf bestehender Datei, neue Schritte transaktionell mit komplettem Rollback (01/02), Seed nach Profil-Anlage + Idempotenz (03/04), fehlende Seeds → FA-800-Re-Import-Hinweis statt Absturz (05), Profil-Isolation (06), Profil-Löschung inkl. Datei-Callback, letztes Profil bleibt bestehen (07), kcal-View-Parität (08), `provider_consent` NULL (09); TC-DBC-10 (max. 2 Verbindungen) bleibt Laufzeit-/Geräte-Fall |
-| TC-UI (Vorbereitung) | `tests/unit/wochenansichtViewModel.test.ts` (`src/view/wochenansicht/`: WochenansichtViewModel, useWochenansicht, WochenansichtScreen) | Vorbereitung umgesetzt: ISO-Kalenderwoche inkl. Jahresgrenzen (FA-204), Mo–So-Rahmen, Tagesgruppierung mit Starttag-Regel, Tagessummen, Woche-zurück/vor, gefilterte Instanzen ausgegraut statt entfernt (FA-214), FA-800-Lade-Hinweis im Hook; die Maestro-Flows (TC-UI-01–12) bleiben Geräte-Fälle |
+| TC-UI (Vorbereitung) | `tests/unit/wochenansichtViewModel.test.ts` + `tests/db/wochenansichtIntegration.test.ts` (MVVM-Kette bis SQLite; `src/view/wochenansicht/`: WochenansichtViewModel, useWochenansicht, WochenansichtScreen) | Vorbereitung umgesetzt: ISO-Kalenderwoche inkl. Jahresgrenzen (FA-204), Mo–So-Rahmen, Tagesgruppierung mit Starttag-Regel, Tagessummen, Woche-zurück/vor, gefilterte Instanzen ausgegraut statt entfernt (FA-214), FA-800-Lade-Hinweis im Hook; die Maestro-Flows (TC-UI-01–12) bleiben Geräte-Fälle |
 | TC-PRF, TC-UI (Rest) | – | offen (M3+/Gerät) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).
