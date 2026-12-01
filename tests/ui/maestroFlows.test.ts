@@ -93,12 +93,14 @@ describe('Maestro-Flow-Vorbereitung (TC-UI-Geraetefaelle, FA-854)', () => {
     }
   });
 
-  it('umgesetzte Screens sind abgedeckt: TC-UI-01/02/04/06/09/11 (Rest folgt mit den Screens)', () => {
+  it('umgesetzte Screens sind abgedeckt: TC-UI-01/02/04/05/06/07/09/11 (Rest folgt mit den Screens)', () => {
     expect(flowDateien()).toEqual([
       'tc-ui-01-erstnutzung.yaml',
       'tc-ui-02-rezept-anlegen.yaml',
       'tc-ui-04-rezeptbuch.yaml',
+      'tc-ui-05-einkauf.yaml',
       'tc-ui-06-kochen.yaml',
+      'tc-ui-07-statistik.yaml',
       'tc-ui-09-wochenansicht.yaml',
       'tc-ui-11-backend-aus.yaml',
     ]);
