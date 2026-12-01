@@ -90,6 +90,14 @@ export default function EinkaufsplanungScreen({
                     {'  '}({i18n.t('einkauf_bedarf')}: {p.bedarf_basis} {p.einheit}, {i18n.t('einkauf_bestand')}:{' '}
                     {p.bestand_basis} {p.einheit})
                   </Text>
+                  {/* FA-409: Preis-/Mengenverlauf je Produkt (letzte 3 Einkaeufe) */}
+                  {planung.verlauf(p.ingredient_id).slice(-3).map((v, i) => (
+                    <Text key={i} style={styles.verlaufZeile}>
+                      {i18n.t('einkauf_verlauf')} {v.datum}: {v.menge} {v.einheit}
+                      {v.preis != null ? ` \u2013 ${v.preis.toFixed(2)}` : ''}
+                      {v.markt ? ` @ ${v.markt}` : ''}
+                    </Text>
+                  ))}
                 </TouchableOpacity>
               );
             })}
@@ -120,7 +128,15 @@ export default function EinkaufsplanungScreen({
                 testID="einkauf-markt"
                 value={markt}
                 onChangeText={setMarkt}
-                placeholder={planung.marktvorschlaege().at(0)?.name ?? ''}
+                placeholder={
+                  // FA-408: Markt des letzten Einkaufs der ersten gewaehlten
+                  // Zutat, sonst der haeufigste Markt aus der Historie.
+                  (plan && auswahl.size > 0
+                    ? planung.marktVorschlagFuer(
+                        plan.positionen.find((p) => auswahl.has(p.ingredient_id))!.ingredient_id,
+                      )
+                    : null) ?? planung.marktvorschlaege().at(0)?.name ?? ''
+                }
                 placeholderTextColor="#616161"
               />
               <TouchableOpacity
@@ -171,4 +187,5 @@ const styles = StyleSheet.create({
   position: { paddingVertical: 6, borderBottomColor: '#2A2A2A', borderBottomWidth: 1 },
   positionAktiv: { backgroundColor: '#1B3A1B' },
   zeilenWert: { color: '#E0E0E0' },
+  verlaufZeile: { color: '#9E9E9E', fontSize: 12, paddingLeft: 12 },
 });
