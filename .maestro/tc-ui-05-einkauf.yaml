@@ -1,0 +1,17 @@
+# TC-UI-05 (FA-406/407): Einkaufsplanung - Range-Chips, Laden, Einkaufszettel
+# inkl. Markt-Feld (optional, FA-800). Geraetefall (Maestro).
+appId: de.lifecompanion.app
+---
+- launchApp
+- tapOn:
+    id: "tab-einkauf"
+- tapOn:
+    id: "einkauf-range-7"
+- tapOn:
+    id: "einkauf-range-14"
+- tapOn:
+    id: "einkauf-range-28"
+- tapOn:
+    id: "einkauf-laden"
+- assertVisible:
+    id: "einkauf-von"

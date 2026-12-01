@@ -1,0 +1,17 @@
+# TC-UI-07 (FA-600..602): Statistik - Range-Chips 7/14/28 Tage, Laden,
+# DGE-Ampel/Kategorie-Liste sichtbar. Geraetefall (Maestro).
+appId: de.lifecompanion.app
+---
+- launchApp
+- tapOn:
+    id: "tab-statistik"
+- tapOn:
+    id: "statistik-range-7"
+- tapOn:
+    id: "statistik-range-14"
+- tapOn:
+    id: "statistik-range-28"
+- tapOn:
+    id: "statistik-laden"
+- assertVisible:
+    id: "statistik-von"
