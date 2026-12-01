@@ -35,6 +35,7 @@ import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { NaehrwertDetail } from '../core/nutrition/NaehrwertDetail';
+import { EnergieBilanz } from '../core/nutrition/EnergieBilanz';
 import { BestandNaehrwerte, type BestandPostenDetail } from '../core/stock/BestandNaehrwerte';
 import { VerbrauchsVorschlaege, type VerbrauchsVorschlag } from '../core/stock/VerbrauchsVorschlaege';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
@@ -290,6 +291,14 @@ export class Datenquelle {
    */
   statistik(): Statistik {
     return new Statistik(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Energiebilanz (FA-611) auf der DB des aktiven Profils - neue Instanz je
+   * Aufruf (frische Treiber-Aufloesung, FA-852/FA-800).
+   */
+  energiebilanz(): EnergieBilanz {
+    return new EnergieBilanz(this.treiberFuer(this.aktivesProfil));
   }
 
   /**
