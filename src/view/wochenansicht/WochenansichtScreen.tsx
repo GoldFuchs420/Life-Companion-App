@@ -11,6 +11,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { KalenderInstanz } from '../../core/activity/ActivityRepository';
 import type { KategorieZeile } from '../../core/dao/KategorieDao';
+import type { ProfilEintrag } from '../../core/db/ProfilVerwaltung';
 import { I18n } from '../../core/i18n/I18n';
 import { useWochenansicht } from './useWochenansicht';
 import type { WochenansichtLader } from './WochenansichtViewModel';
@@ -38,11 +39,18 @@ export default function WochenansichtScreen({
   lader,
   startFokus,
   kategorieLader,
+  profilListe,
+  aktivesProfil,
+  profilWechseln,
 }: {
   lader: WochenansichtLader;
   startFokus?: string;
   /** FA-214: Kategorien fuer die Filter-Chips; ohne Lader bleibt die Leiste leer. */
   kategorieLader?: () => KategorieZeile[];
+  /** FA-852: Profil-Wechsel-Chips; ohne Liste bleibt die Leiste leer. */
+  profilListe?: ProfilEintrag[];
+  aktivesProfil?: ProfilEintrag;
+  profilWechseln?: (id: string) => void;
 }) {
   const {
     modell,
@@ -89,6 +97,24 @@ export default function WochenansichtScreen({
         {modell.von} bis {modell.bis}
         {modell.konfliktAnzahl > 0 ? `  \u00b7  ${modell.konfliktAnzahl} Konflikt(e)` : ''}
       </Text>
+      {profilListe && profilListe.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsLeiste}>
+          {profilListe.map((p) => {
+            const aktiv = aktivesProfil?.id === p.id;
+            return (
+              <TouchableOpacity
+                key={p.id}
+                testID={`profil-chip-${p.id}`}
+                style={[styles.chip, aktiv && styles.chipAktiv]}
+                onPress={() => profilWechseln?.(p.id)}
+                accessibilityLabel={i18n.t('profil_wechseln')}
+              >
+                <Text style={[styles.chipText, aktiv && styles.chipTextAktiv]}>{p.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : null}
       {liste.length > 0 ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsLeiste}>
           <TouchableOpacity

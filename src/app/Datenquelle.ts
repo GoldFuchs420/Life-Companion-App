@@ -146,10 +146,15 @@ export class Datenquelle {
     return entfernt;
   }
 
-  /** Wochenansicht-Lader fuer das AKTIVE Profil (Screen-Hook speist ihn ein). */
+  /**
+   * Wochenansicht-Lader fuer das AKTIVE Profil (Screen-Hook speist ihn ein).
+   * FA-852/FA-800: der Treiber wird bei JEDEM Aufruf frisch aufgeloest -
+   * ein vor einem Profilwechsel erzeugter Lader folgt dem neuen aktiven
+   * Profil statt still weiter die alte Profil-DB zu lesen.
+   */
   wochenansichtLader(): WochenansichtLader {
-    const repo = new ActivityRepository(this.treiberFuer(this.aktivesProfil));
-    return (von, bis, filter) => repo.wochenansicht(von, bis, filter);
+    return (von, bis, filter) =>
+      new ActivityRepository(this.treiberFuer(this.aktivesProfil)).wochenansicht(von, bis, filter);
   }
 
   /**
@@ -158,8 +163,7 @@ export class Datenquelle {
    * veraltete Kopie im Cache).
    */
   kategorieLader(): () => KategorieZeile[] {
-    const treiber = this.treiberFuer(this.aktivesProfil);
-    return () => new KategorieDao(treiber).liste();
+    return () => new KategorieDao(this.treiberFuer(this.aktivesProfil)).liste();
   }
 
   /** Alle Profil-Treiber schliessen (app.db bleibt offen). */
