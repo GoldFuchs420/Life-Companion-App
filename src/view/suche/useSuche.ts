@@ -31,6 +31,9 @@ export function useSuche(
   const [hinweis, setHinweis] = useState<string | null>(null);
   const [sucheLaeuft, setSucheLaeuft] = useState(false);
   const [commit, setCommit] = useState<CommitErgebnis | null>(null);
+  // FA-410: Barcode-Feld + lokal bereits vorhandene Zutat zum selben Barcode.
+  const [barcode, setBarcode] = useState('');
+  const [lokalZutat, setLokalZutat] = useState<{ id: string; name: string } | null>(null);
   // Versionszaehler: nach Einwilligungs-Aenderung frisch lesen (FA-507-Toggle).
   const [consentVersion, setConsentVersion] = useState(0);
 
@@ -58,6 +61,17 @@ export function useSuche(
     setTreffer(res.treffer);
     setHinweis(res.hinweis);
   }, [viewModel, begriff, provider, suchArt]);
+
+  /** FA-410: Barcode-Lookup (E8); Ergebnis in die Trefferliste (Commit FA-304). */
+  const barcodeSuchen = useCallback(async (): Promise<void> => {
+    setCommit(null);
+    setSucheLaeuft(true);
+    const res = await viewModel.barcodeSuchen(barcode);
+    setSucheLaeuft(false);
+    setLokalZutat(res.lokal);
+    setTreffer(res.treffer);
+    setHinweis(res.hinweis);
+  }, [viewModel, barcode]);
 
   const uebernehmen = useCallback(
     (t: SearchResult): void => {
@@ -92,5 +106,9 @@ export function useSuche(
     suchen,
     uebernehmen,
     rezeptUebernehmen,
+    barcode,
+    setBarcode,
+    lokalZutat,
+    barcodeSuchen,
   };
 }

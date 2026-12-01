@@ -51,6 +51,10 @@ export default function SucheScreen({
     suchen,
     uebernehmen,
     rezeptUebernehmen,
+    barcode,
+    setBarcode,
+    lokalZutat,
+    barcodeSuchen,
   } = useSuche(client, appDb, profilDb, i18n);
 
   return (
@@ -75,6 +79,27 @@ export default function SucheScreen({
           <Text style={styles.knopfText}>{i18n.t('suche_starten')}</Text>
         </TouchableOpacity>
       </View>
+
+      {/* FA-410: optionales Barcode-Feld - Lookup fuellt die Maske vor, Commit FA-304 */}
+      <View style={styles.zeile}>
+        <TextInput
+          style={[styles.eingabe, styles.begriff]}
+          testID="suche-barcode"
+          value={barcode}
+          onChangeText={setBarcode}
+          placeholder={i18n.t('suche_barcode')}
+          placeholderTextColor="#616161"
+          keyboardType="numeric"
+        />
+        <TouchableOpacity style={styles.knopf} testID="suche-barcode-laden" onPress={barcodeSuchen}>
+          <Text style={styles.knopfText}>{i18n.t('suche_barcode_laden')}</Text>
+        </TouchableOpacity>
+      </View>
+      {lokalZutat ? (
+        <Text style={styles.hinweis} testID="suche-barcode-lokal">
+          {i18n.t('suche_barcode_lokal', { name: lokalZutat.name })}
+        </Text>
+      ) : null}
 
       <View style={styles.zeile}>
         {(['zutat', 'rezept'] as const).map((art) => (
