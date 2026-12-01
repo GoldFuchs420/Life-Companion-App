@@ -307,7 +307,7 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Provider-Adapter-Durchlauf (Rev. 18, 114 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-Mangel-Prognose-Durchlauf (Rev. 19, 120 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -324,6 +324,7 @@ Automatisierte Abdeckung nach dem M3-Provider-Adapter-Durchlauf (Rev. 18, 114 Te
 | TC-KAL (01–05) | `tests/db/calendarSync.test.ts` | umgesetzt (Fake-Kalender über den SystemCalendarPort; LWW-Semantik siehe Anhang C, T-8 des Lastenhefts) |
 | TC-API (01–12, Kern) | `tests/backend/proxy.test.ts` (Fastify `inject`, FakeAdapter statt Netz) | Kern umgesetzt: Loopback-Bind (01), Handshake ok/Block nach falscher Major (02/03), deaktivierter Provider (04), CONSENT_REQUIRED/REVOKED ohne Adapter-Abruf (05/06), Cache-Offline-Pfad (07), kein Hintergrund-Verkehr (08), PARSE_FAILED/NOT_FOUND-Barcode (09), Draft-Vorbefüllung E6/E7 (10/12), Anfrage-Protokoll (11); echte Provider-Fixtures folgen in TC-PRV |
 | TC-PRV (01–06) | `tests/backend/providers.test.ts` (Fixtures + Golden-Drafts pro Provider, kein Netz FA-854/855) | umgesetzt: Golden-Drafts OFF/USDA/fddb/naehrwertrechner/rewe (01), PARSE_FAILED bei unlesbaren Seiten (02), Attributions-/Quellpflicht (03), Standard-Registry + USDA ohne Key (04), Barcode Treffer/Fehlbelegung (05), Host-Whitelist + HTTP-Fehler strukturiert (06) |
-| TC-FEH, TC-EXP, TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
+| TC-FEH (01–04, 06) | `tests/db/mangelPrognose.test.ts` (`MangelPrognose`, FA-613/614) | umgesetzt: Standard-Fenster 14 Tage (01), Fenster-Grenzen 1–365 mit Hinweis statt Absturz (02), Bedarf × Fenster − geplante Zufuhr inkl. Serien-Instanzen (03), Vorschlagsreihenfolge vorrätig → lokal → extern (04), Lücken-Tage gekennzeichnet / unvollständig ≠ 0 (06); TC-FEH-05 (Tap-Übernahme) folgt mit der UI-Schicht |
+| TC-EXP, TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).
