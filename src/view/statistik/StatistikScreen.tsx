@@ -18,6 +18,18 @@ import {
 } from '../../core/statistik/DiagrammDaten';
 import { I18n } from '../../core/i18n/I18n';
 import { useStatistik, RANGEN } from './useStatistik';
+import { useZeitraumVergleich } from './useZeitraumVergleich';
+import type { VergleichZeile } from '../../core/statistik/ZeitraumVergleich';
+
+/** FA-604: Eine Vergleichszeile als Text - "Name: A → B (+delta, +x %)". */
+function vergleichText(z: VergleichZeile): string {
+  const vorzeichen = z.delta >= 0 ? '+' : '';
+  const prozent =
+    z.deltaProzent != null
+      ? `, ${z.deltaProzent >= 0 ? '+' : ''}${z.deltaProzent} %`
+      : '';
+  return `${z.name}: ${z.wertA} \u2192 ${z.wertB} (${vorzeichen}${z.delta}${prozent})`;
+}
 
 const AMPEL_FARBE: Record<string, string> = {
   unterhalb: '#E57373',
@@ -35,11 +47,19 @@ export default function StatistikScreen({
   referenz: DgeReferenz;
   i18n?: I18n;
 }) {
-  const { vonText, setVonText, tage, setTage, ergebnis, laden } = useStatistik(
+  const { vonText, setVonText, tage, setTage, ergebnis, laden, viewModel } = useStatistik(
     statistik,
     referenz,
     i18n,
   );
+  const v = useZeitraumVergleich(viewModel, vonText, tage, referenz, i18n);
+  const vErgebnis = v.ergebnis;
+  const vVergleich = vErgebnis?.vergleich ?? null;
+  const vLeer =
+    vVergleich != null &&
+    vVergleich.gesamtMinuten.wertA === 0 &&
+    vVergleich.gesamtMinuten.wertB === 0 &&
+    vVergleich.dgeZeilen.every((z) => z.wertA === 0 && z.wertB === 0);
   const r = ergebnis?.ergebnis ?? null;
   const leer = r != null && r.kategorien.length === 0 && r.dge.zeilen.every((z) => z.intake_pro_tag === 0);
   const balken = useMemo(() => balkenZeilen(r?.dge.zeilen ?? []), [r]);
@@ -156,6 +176,66 @@ export default function StatistikScreen({
           </>
         )
       ) : null}
+
+      {referenz != null ? (
+        <View style={styles.vergleichBox}>
+          <Text style={styles.abschnitt}>{i18n.t('statistik_vergleich_von')}</Text>
+          <View style={styles.zeile}>
+            <TextInput
+              style={styles.eingabe}
+              testID="statistik-vergleich-von"
+              value={v.vonBText}
+              onChangeText={v.setVonBText}
+              placeholder="2027-01-01"
+              placeholderTextColor="#616161"
+            />
+            {RANGEN.map((n) => (
+              <TouchableOpacity
+                key={n}
+                testID={`statistik-vergleich-range-${n}`}
+                style={[styles.chip, v.tageB === n && styles.chipAktiv]}
+                onPress={() => v.setTageB(n)}
+              >
+                <Text style={[styles.chipText, v.tageB === n && styles.chipTextAktiv]}>
+                  {i18n.t('statistik_range_tage', { n: String(n) })}
+                </Text>
+              </TouchableOpacity>
+            ))}
+            <TouchableOpacity style={styles.knopf} testID="statistik-vergleich-laden" onPress={v.laden}>
+              <Text style={styles.knopfText}>{i18n.t('statistik_vergleich_laden')}</Text>
+            </TouchableOpacity>
+          </View>
+
+          {vErgebnis?.hinweis ? (
+            <Text style={styles.hinweis} testID="statistik-vergleich-hinweis">
+              {vErgebnis.hinweis}
+            </Text>
+          ) : null}
+          {vVergleich != null ? (
+            vLeer ? (
+              <Text style={styles.hinweis} testID="statistik-vergleich-leer">
+                {i18n.t('statistik_vergleich_leer')}
+              </Text>
+            ) : (
+              <>
+                {vVergleich.dgeZeilen.map((z, i) => (
+                  <Text key={z.name} style={styles.vergleichZeile} testID={`vergleich-dge-${i}`}>
+                    {vergleichText(z)}
+                  </Text>
+                ))}
+                {vVergleich.kategorieZeilen.map((z, i) => (
+                  <Text key={z.name} style={styles.vergleichZeile} testID={`vergleich-kat-${i}`}>
+                    {vergleichText(z)}
+                  </Text>
+                ))}
+                <Text style={styles.summe} testID="vergleich-gesamt">
+                  {vergleichText(vVergleich.gesamtMinuten)}
+                </Text>
+              </>
+            )
+          ) : null}
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -207,4 +287,6 @@ const styles = StyleSheet.create({
   ringSumme: { color: '#E0E0E0', marginTop: -70, fontWeight: '700' },
   legendeZeile: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
   legendeDot: { width: 10, height: 10, borderRadius: 5 },
+  vergleichBox: { marginTop: 8 },
+  vergleichZeile: { color: '#E0E0E0', paddingVertical: 2 },
 });
