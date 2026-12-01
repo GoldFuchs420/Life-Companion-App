@@ -161,7 +161,7 @@ export default function WochenansichtScreen({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#121212', paddingTop: 48, paddingHorizontal: 12 },
+  root: { flex: 1, backgroundColor: '#121212', paddingTop: 8, paddingHorizontal: 12 },
   kopf: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   titel: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
   pfeil: { color: '#FFFFFF', fontSize: 28, paddingHorizontal: 16 },

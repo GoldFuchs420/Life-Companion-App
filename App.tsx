@@ -9,14 +9,18 @@
  * strukturierten Fehler - der Screen zeigt dann einen Hinweis statt
  * abzuestuerzen.
  */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { openDatabaseAsync, openDatabaseSync } from 'expo-sqlite';
 import * as FileSystem from 'expo-file-system';
 import { ExpoDriver } from './src/core/db/expoDriver';
 import { Datenquelle } from './src/app/Datenquelle';
 import type { ProfilEintrag } from './src/core/db/ProfilVerwaltung';
 import WochenansichtScreen from './src/view/wochenansicht/WochenansichtScreen';
+import KochenScreen from './src/view/kochen/KochenScreen';
+import { I18n } from './src/core/i18n/I18n';
+import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
 
@@ -32,6 +36,10 @@ export default function App() {
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
+  const [screen, setScreen] = useState<'woche' | 'kochen'>('woche');
+  const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
+  const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
+  const i18n = useMemo(() => new I18n(), []);
   const [aktivesProfil, setAktivesProfil] = useState<ProfilEintrag | null>(null);
   const [quelle, setQuelle] = useState<Datenquelle | null>(null);
 
@@ -55,6 +63,8 @@ export default function App() {
           setKategorieLader(() => neueQuelle.kategorieLader());
           setProfilListe(neueQuelle.profilListe());
           setAktivesProfil(ergebnis.aktivesProfil);
+          setKochenPlanung(neueQuelle.kochenPlanung());
+          setKochenKategorie(neueQuelle.kochenKategorieId());
         }
       } catch (e) {
         // FA-800: App bleibt im Hinweis-Betrieb (Wochenansicht zeigt den Text).
@@ -84,14 +94,69 @@ export default function App() {
 
   return (
     <>
-      <WochenansichtScreen
-        lader={lader ?? nochNichtBereit()}
-        kategorieLader={kategorieLader ?? undefined}
-        profilListe={profilListe.length > 0 ? profilListe : undefined}
-        aktivesProfil={aktivesProfil ?? undefined}
-        profilWechseln={quelle ? profilWechseln : undefined}
-      />
+      <View style={styles.kopf}>
+        {(['woche', 'kochen'] as const).map((b) => (
+          <TouchableOpacity
+            key={b}
+            testID={`tab-${b}`}
+            style={[styles.tab, screen === b && styles.tabAktiv]}
+            onPress={() => setScreen(b)}
+          >
+            <Text style={styles.tabText}>{i18n.t(b === 'woche' ? 'wochenansicht' : 'kochen')}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+      {screen === 'woche' ? (
+        <WochenansichtScreen
+          lader={lader ?? nochNichtBereit()}
+          kategorieLader={kategorieLader ?? undefined}
+          profilListe={profilListe.length > 0 ? profilListe : undefined}
+          aktivesProfil={aktivesProfil ?? undefined}
+          profilWechseln={quelle ? profilWechseln : undefined}
+        />
+      ) : kochenPlanung ? (
+        <KochenScreen
+          planung={kochenPlanung}
+          kategorieId={kochenKategorie}
+          onFertig={() => setScreen('woche')}
+          i18n={i18n}
+        />
+      ) : (
+        <KochenHinweis />
+      )}
       <StatusBar style="auto" />
     </>
   );
 }
+
+// FA-800: Kochen-Screen erst nutzbar, wenn die Datenquelle bereit ist.
+function KochenHinweis() {
+  return (
+    <View style={styles.hinweisBlock}>
+      <Text style={styles.hinweisText}>
+        Kochen-Planung wird initialisiert (FA-800) - bitte kurz warten.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  kopf: {
+    flexDirection: 'row',
+    backgroundColor: '#121212',
+    paddingHorizontal: 12,
+    paddingTop: 40,
+    gap: 8,
+  },
+  tab: {
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#424242',
+    paddingVertical: 4,
+    paddingHorizontal: 14,
+  },
+  tabAktiv: { borderColor: '#4CAF50', backgroundColor: '#1B2E1B' },
+  tabText: { color: '#BDBDBD', fontSize: 13 },
+  hinweisBlock: { flex: 1, backgroundColor: '#121212', padding: 24 },
+  hinweisText: { color: '#FFB74D' },
+});

@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 30):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 31):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Kochen-Planung-Durchlauf (Rev. 30, 166 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-Kochen-Flow-Durchlauf (Rev. 31, 171 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -345,6 +345,7 @@ Automatisierte Abdeckung nach dem M3-Kochen-Planung-Durchlauf (Rev. 30, 166 Test
 | Datenquelle (Live-Verdrahtung, Profil-Wechsel) | `tests/db/datenquelle.test.ts` (`src/app/Datenquelle.ts`) | umgesetzt: Erstinbetriebnahme über das Bundle (Standardprofil `p-1`), `aktiv_profil` in app_settings inkl. Neustart, Profil-Wechsel isoliert (TC-DBC-06), Anlegen/Löschen mit FA-800-Regeln (`LETZTES_PROFIL`/`PROFIL_UNBEKANNT`, Löschung des aktiven Profils fängt auf Rest-Profil ab), FA-853-Seed-Hinweis mit Weiterbetrieb, versionsbewusste Migrationen (FA-850), Profil-Wechsel-UI (FA-852: Profil-Chips im WochenansichtScreen, App ruft `wechseln()` und erzeugt die Lader neu); Wochenansicht-/Kategorie-Lader loesen den Profil-Treiber bei JEDEM Aufruf frisch auf – ein vor einem Wechsel erzeugter Lader folgt dem neuen aktiven Profil statt still die alte DB zu lesen (FA-800-Sicherheit, Test 'Lader folgen dem aktiven Profil') |
 | FA-214 Filter-Chips (Wochenansicht-UI) | `tests/db/kategorieFilter.test.ts` (`src/core/dao/KategorieDao`, `src/app/Datenquelle.kategorieLader`, `WochenansichtScreen`) | umgesetzt: 7 Seed-Kategorien in Anzeige-Reihenfolge über `kategorieLader()` (frisch je Aufruf), Chip-Flow durch die MVVM-Kette – Auswahl einer Kategorie setzt `gefiltert = true` auf deren Instanzen (Ausgrauen statt Entfernen), Tages- und Wochensummen bleiben vollständig, 'Alle' setzt den Filter zurück; FA-800: Kategorie-Lader-Fehler -> leere Chip-Leiste statt Absturz; Maestro-Flows bleiben Geräte-Fälle |
 | Kochen-Planung (FA-300/302/303/324) | `tests/db/kochenPlanung.test.ts` (`src/core/kochen/KochenPlanung`) | umgesetzt: Rezept-Vorschlaege mit abgeleiteten kcal je Portion (Atwater-View FA-329), sequenzielle Teil-Aktivitaeten im Zeitraum-Block (FA-300: Schritte mit Dauer laufen ab Start, Schritte ohne Dauer teilen Restzeit bis Ende, Ueberschreitung -> Hinweis statt Absturz), Portionszahl skaliert nur die Gesamtanzeige (FA-303, Rezept gilt fuer eine Portion FA-302), 400-600 kcal nur Anzeige (TC-POR-03), FA-341-Luecken als Hinweise mit Weiterbetrieb, `uebernehmen()` legt EINE essen_rezept-Aktivitaet an (Aggregator-Lesebasis FA-610), FA-800-Strukturfehler `REZEPT_UNBEKANNT`/`PORTIONEN_UNGUELTIG` |
+| Kochen-Flow-UI (FA-300/303, MVVM) | `tests/db/kochenViewModel.test.ts` (`src/view/kochen/`: KochenViewModel, useKochen, KochenScreen; `Datenquelle.kochenPlanung()`/`kochenKategorieId()`) | umgesetzt: Vorschlagsliste mit abgeleiteten kcal, Portions-/Start-Eingabe mit Plan-Vorschau, FA-800-Mapping der KochenFehler-Codes auf I18n-Hinweise (alle 5 Sprachen), FA-322-Anzeigezeilen in ueblichen Einheiten (Eiweiss -> mg), Uebernehmen legt die essen_rezept-Aktivitaet an; App schaltet zwischen Wochenansicht und Kochen (Tabs); Maestro-Flows bleiben Geraete-Faelle |
 | TC-PRF, TC-UI (Rest) | – | offen (M3+/Gerät) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).

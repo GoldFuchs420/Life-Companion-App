@@ -217,6 +217,30 @@ export class KochenPlanung {
   }
 
   /**
+   * FA-322-Anzeigezeilen: intern ug-normierte Werte je Portion werden in die
+   * uebliche Einheit des Naehrstoff-Katalogs zurueckgerechnet (mg -> /1000,
+   * ug -> /1, ml -> /1). FA-800: unbekannter Name -> Einheit 'ug' (Faktor 1)
+   * statt Absturz.
+   */
+  naehrwertAnzeige(plan: KochenPlan): Array<{ name: string; stufe: string; wert: number; einheit: string }> {
+    return plan.naehrwerte.map((zeile) => {
+      const kat = this.db
+        .all<{ einheit: string; normfaktor: number }>(
+          'SELECT einheit, normfaktor_nach_\u00b5g AS normfaktor FROM nutrient WHERE name = ?',
+          [zeile.name],
+        )
+        .at(0);
+      const faktor = kat?.normfaktor ?? 1;
+      return {
+        name: zeile.name,
+        stufe: zeile.stufe,
+        wert: Math.round((zeile.wert_ug_pro_portion / faktor) * 100) / 100,
+        einheit: kat?.einheit ?? '\u00b5g',
+      };
+    });
+  }
+
+  /**
    * FA-300: nimmt den Plan als Kalendereintrag an - EINE Aktivitaet vom Typ
    * 'essen_rezept' (rezept_id + portionen); die Teil-Aktivitaeten leben auf
    * der Anzeige-Ebene im selben Zeitraum-Block. Kategorie ist die Kochen-/
