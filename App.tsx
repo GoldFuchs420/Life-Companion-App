@@ -129,6 +129,9 @@ export default function App() {
       // FA-601/FA-852: die DGE-Referenz ist profilbezogen (Altersgruppe aus
       // dem Geburtsdatum) und muss beim Wechsel mitziehen.
       setDgeReferenz(quelle.dgeReferenz());
+      // FA-851/TC-DBC-10: der alte Profil-Treiber wird beim Wechsel
+      // geschlossen - der Rezept-Anlegen-Screen braucht die NEUE Verbindung.
+      setProfilTreiber(quelle.profilTreiber());
     } catch (e) {
       // FA-800: Unbekannte Profil-ID -> Hinweis statt Absturz (Chip bleibt aktiv).
       console.warn('Profilwechsel nicht moeglich:', e instanceof Error ? e.message : String(e));

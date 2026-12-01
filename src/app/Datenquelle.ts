@@ -103,6 +103,7 @@ export class Datenquelle {
 
     this.setzeAktiv(aktiv);
     const seedHinweis = this.bereiteProfilDbVor(aktiv);
+    this.schliesseInaktiveTreiber();
     return { aktivesProfil: aktiv, anzahlProfile: profile.length, seedHinweis };
   }
 
@@ -117,6 +118,34 @@ export class Datenquelle {
     return this.verwaltung.profile();
   }
 
+  /**
+   * FA-851/TC-DBC-10: Anzahl der offenen Profil-Verbindungen (Beobachter
+   * fuer die Laufzeit-Regel 'max. 2 Verbindungen: app.db + aktives Profil').
+   */
+  offeneProfilVerbindungen(): number {
+    return this.treiber.size;
+  }
+
+  /**
+   * FA-851/TC-DBC-10: haelt die Verbindungsbegrenzung ein - nach jedem
+   * Profilwechsel/Loeschen bleibt genau der Treiber des aktiven Profils
+   * offen (plus app.db). Geschlossene Treiber werden aus dem Cache
+   * entfernt; ein spaeterer Wechsel oeffnet die DB neu. FA-800-sicher:
+   * Close-Fehler verwirfen den Treiber nur.
+   */
+  private schliesseInaktiveTreiber(): void {
+    const aktiveDatei = this.aktivesProfilWert?.db_datei;
+    for (const [datei, treiber] of [...this.treiber]) {
+      if (datei === aktiveDatei) continue;
+      try {
+        treiber.close();
+      } catch {
+        // FA-800: Close-Fehler sind unkritisch, der Treiber wird verworfen.
+      }
+      this.treiber.delete(datei);
+    }
+  }
+
   /** Profilwechsel (TC-DBC-06): Ziel-DB vorbereiten, aktives Profil wechseln+speichern. */
   wechseln(id: string): ProfilEintrag {
     const ziel = this.verwaltung.profile().find((p) => p.id === id);
@@ -125,6 +154,7 @@ export class Datenquelle {
     }
     this.setzeAktiv(ziel);
     this.bereiteProfilDbVor(ziel);
+    this.schliesseInaktiveTreiber();
     return ziel;
   }
 
@@ -153,6 +183,7 @@ export class Datenquelle {
       this.setzeAktiv(rest);
       this.bereiteProfilDbVor(rest);
     }
+    this.schliesseInaktiveTreiber();
     return entfernt;
   }
 
