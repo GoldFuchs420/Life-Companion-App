@@ -51,6 +51,8 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     hinweis_unvollstaendig_erfasst: 'Tage mit unvollst\u00e4ndig erfassten Eintr\u00e4gen: {anzahl}',
     hinweis_einwilligung_noetig: 'F\u00fcr {provider} fehlt die Einwilligung.',
     suchen: 'Suchen',
+    wo_mo: 'Mo', wo_di: 'Di', wo_mi: 'Mi', wo_do: 'Do', wo_fr: 'Fr', wo_sa: 'Sa', wo_so: 'So',
+    hinweis_wochenansicht_laden: 'Wochenansicht konnte nicht geladen werden \u2013 bitte erneut versuchen (FA-800).',
   },
   en: {
     app_titel: 'LifeCompanion',
@@ -70,6 +72,8 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     hinweis_unvollstaendig_erfasst: 'Days with incompletely recorded entries: {anzahl}',
     hinweis_einwilligung_noetig: 'Consent missing for {provider}.',
     suchen: 'Search',
+    wo_mo: 'Mon', wo_di: 'Tue', wo_mi: 'Wed', wo_do: 'Thu', wo_fr: 'Fri', wo_sa: 'Sat', wo_so: 'Sun',
+    hinweis_wochenansicht_laden: 'Week view could not be loaded \u2013 please try again (FA-800).',
   },
   fr: {
     app_titel: 'LifeCompanion',
@@ -89,6 +93,8 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     hinweis_unvollstaendig_erfasst: 'Jours avec saisies incompl\u00e8tes : {anzahl}',
     hinweis_einwilligung_noetig: 'Il manque le consentement pour {provider}.',
     suchen: 'Rechercher',
+    wo_mo: 'Lun', wo_di: 'Mar', wo_mi: 'Mer', wo_do: 'Jeu', wo_fr: 'Ven', wo_sa: 'Sam', wo_so: 'Dim',
+    hinweis_wochenansicht_laden: 'La vue hebdomadaire n\u2019a pas pu \u00eatre charg\u00e9e \u2013 veuillez r\u00e9essayer (FA-800).',
   },
   it: {
     app_titel: 'LifeCompanion',
@@ -108,6 +114,8 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     hinweis_unvollstaendig_erfasst: 'Giorni con registrazioni incomplete: {anzahl}',
     hinweis_einwilligung_noetig: 'Manca il consenso per {provider}.',
     suchen: 'Cerca',
+    wo_mo: 'Lun', wo_di: 'Mar', wo_mi: 'Mer', wo_do: 'Gio', wo_fr: 'Ven', wo_sa: 'Sab', wo_so: 'Dom',
+    hinweis_wochenansicht_laden: 'Vista settimanale non caricata \u2013 riprovare (FA-800).',
   },
   es: {
     app_titel: 'LifeCompanion',
@@ -127,6 +135,8 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     hinweis_unvollstaendig_erfasst: 'D\u00edas con registros incompletos: {anzahl}',
     hinweis_einwilligung_noetig: 'Falta el consentimiento para {provider}.',
     suchen: 'Buscar',
+    wo_mo: 'Lun', wo_di: 'Mar', wo_mi: 'Mi\u00e9', wo_do: 'Jue', wo_fr: 'Vie', wo_sa: 'S\u00e1b', wo_so: 'Dom',
+    hinweis_wochenansicht_laden: 'No se pudo cargar la vista semanal \u2013 int\u00e9ntalo de nuevo (FA-800).',
   },
 };
 
