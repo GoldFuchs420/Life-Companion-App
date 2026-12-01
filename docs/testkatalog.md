@@ -245,6 +245,14 @@
 | TC-PRF-03 | FA-903 | TalkBack / Kontrast / 48 dp | Kern-Flüsse bedienbar; Mindest-Touch-Ziele |
 | TC-PRF-04 | FA-902 | Undo beim Löschen | Aktion rückholbar |
 
+### TC-START · Backend-Startprozess (FA-500, P1/P9; nodejs-mobile-Anbindung)
+
+| ID | FA | Fall | Erwartet |
+|---|---|---|---|
+| TC-START-01 | FA-500/P1 | Start mit app-gewähltem Port (0 = freier Port) | lauscht ausschließlich auf 127.0.0.1, meldet Port zurück; zweiter Start idempotent (gleiche Instanz) |
+| TC-START-02 | FA-505/506 | Client-Handshake gegen den gestarteten Server; danach Stopp | Handshake ok; nach Stopp HandshakeFehler mit fallback `app_ohne_backend` (FA-800); Wiederanlauf möglich |
+| TC-START-03 | FA-800 | Start-Fehler (Adapter-Fabrik wirft) | strukturierter BackendStartFehler (`START_FEHLGESCHLAGEN`), Zustand `gescheitert`, Neustart mit funktionierender Fabrik läuft |
+
 ## 6. Deterministische Fixtures (FA-855)
 
 Alle L1–L4-Tests arbeiten aus dem Seed plus dem nachfolgenden synthetischen Satz; jede Fixture liegt versioniert
@@ -303,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 21):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 22):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Profil-Vergleich-Durchlauf (Rev. 21, 131 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-Backend-Start-Durchlauf (Rev. 22, 134 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -328,6 +336,7 @@ Automatisierte Abdeckung nach dem M3-Profil-Vergleich-Durchlauf (Rev. 21, 131 Te
 | FA-505/506 (Backend-Client, Handshake-Retry) | `tests/backend/backendClient.test.ts` | umgesetzt: Handshake mit 5 Versuchen und verdoppelndem Backoff, Major-Mismatch blockiert (VERSION_MISMATCH), Dauer-Scheitern → `HandshakeFehler` mit Fallback `app_ohne_backend` (FA-800), `anforden()` reicht Fehlerkoerper strukturiert durch; Loopback-Integrationstest gegen den echten Proxy-Server |
 | TC-EXP (01–04) | `tests/db/exportImport.test.ts` (`ExportRepository`, FA-104) | umgesetzt: Export-Bundle inkl. schema_version aus db_meta (01), Round-Trip auf frischer Installation inkl. Kalender-Eintraege (02), Versionskonflikt → Hinweis statt Halbaufnahme (03), invalide Datei → klarer Fehler statt Absturz (FA-800, 04) |
 | TC-EXP-05 (FA-103, Zwei-Profile-Vergleich) | `tests/db/profilVergleich.test.ts` (`ProfilVergleich`/`profilSeite`) | umgesetzt: zwei Profil-DBs nebeneinander – Statistiken (Gesamtzeit, kcal-Verbrauch aus Vorlagen kcal/h), Kategoriezeit je Profil, kcal ø/Tag via Atwater (O-2); unvollständig erfasste Tage kenntlich gemacht statt stiller 0-Durchschnitte (FA-341/FA-800) |
+| TC-START (01–03) | `tests/backend/backendStart.test.ts` (`BackendStartProzess`, FA-500 P1/P9) | umgesetzt: 127.0.0.1-Bind mit freiem Port, idempotenter Start (01), BackendClient-Handshake gegen den echten Server + Stopp → FA-800-Fallback `app_ohne_backend` + Wiederanlauf (02), strukturierter BackendStartFehler statt Absturz (03); nodejs-mobile-Glue bleibt dünn und ruft nur `starten()`/`stoppen()` |
 | TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).
