@@ -20,9 +20,11 @@ import type { ProfilEintrag } from './src/core/db/ProfilVerwaltung';
 import WochenansichtScreen from './src/view/wochenansicht/WochenansichtScreen';
 import KochenScreen from './src/view/kochen/KochenScreen';
 import MangelScreen from './src/view/mangel/MangelScreen';
+import RezeptbuchScreen from './src/view/rezeptbuch/RezeptbuchScreen';
 import { I18n } from './src/core/i18n/I18n';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
+import type { Rezeptbuch } from './src/core/rezeptbuch/Rezeptbuch';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
@@ -39,11 +41,12 @@ export default function App() {
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
-  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel'>('woche');
+  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch'>('woche');
   const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
   const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
   const [mangelPrognose, setMangelPrognose] = useState<MangelPrognose | null>(null);
   const [dgeReferenz, setDgeReferenz] = useState<DgeReferenz | null>(null);
+  const [rezeptbuch, setRezeptbuch] = useState<Rezeptbuch | null>(null);
   const i18n = useMemo(() => new I18n(), []);
   const [aktivesProfil, setAktivesProfil] = useState<ProfilEintrag | null>(null);
   const [quelle, setQuelle] = useState<Datenquelle | null>(null);
@@ -72,6 +75,7 @@ export default function App() {
           setKochenKategorie(neueQuelle.kochenKategorieId());
           setMangelPrognose(neueQuelle.mangelPrognose());
           setDgeReferenz(neueQuelle.dgeReferenz());
+          setRezeptbuch(neueQuelle.rezeptbuch());
         }
       } catch (e) {
         // FA-800: App bleibt im Hinweis-Betrieb (Wochenansicht zeigt den Text).
@@ -102,7 +106,7 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen', 'mangel'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel', 'rezeptbuch'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
@@ -139,11 +143,24 @@ export default function App() {
           kategorieId={kochenKategorie}
           i18n={i18n}
         />
+      ) : rezeptbuch ? (
+        <RezeptbuchScreen rezeptbuch={rezeptbuch} referenz={dgeReferenz} i18n={i18n} />
       ) : (
-        <MangelHinweis />
+        <RezeptbuchHinweis />
       )}
       <StatusBar style="auto" />
     </>
+  );
+}
+
+// FA-800: Rezeptbuch-Screen erst nutzbar, wenn die Datenquelle bereit ist.
+function RezeptbuchHinweis() {
+  return (
+    <View style={styles.hinweisBlock}>
+      <Text style={styles.hinweisText}>
+        Rezeptbuch wird initialisiert (FA-800) - bitte kurz warten.
+      </Text>
+    </View>
   );
 }
 
