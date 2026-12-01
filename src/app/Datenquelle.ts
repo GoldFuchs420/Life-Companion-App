@@ -36,6 +36,7 @@ import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
 import { Statistik } from '../core/statistik/Statistik';
+import { Einkaufsplanung } from '../core/einkauf/Einkaufsplanung';
 import {
   alterVonGeburtsdatum,
   altersgruppeVonAlter,
@@ -246,6 +247,14 @@ export class Datenquelle {
    */
   statistik(): Statistik {
     return new Statistik(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Einkaufsplanung (FA-406/407) auf der DB des aktiven Profils - neue
+   * Instanz je Aufruf (frische Treiber-Aufloesung, FA-852/FA-800).
+   */
+  einkaufsplanung(): Einkaufsplanung {
+    return new Einkaufsplanung(this.treiberFuer(this.aktivesProfil));
   }
 
   /**
