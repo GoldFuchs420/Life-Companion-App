@@ -22,6 +22,7 @@ import KochenScreen from './src/view/kochen/KochenScreen';
 import MangelScreen from './src/view/mangel/MangelScreen';
 import RezeptbuchScreen from './src/view/rezeptbuch/RezeptbuchScreen';
 import StatistikScreen from './src/view/statistik/StatistikScreen';
+import NaehrwertDetailScreen from './src/view/details/NaehrwertDetailScreen';
 import EinkaufsplanungScreen from './src/view/einkauf/EinkaufsplanungScreen';
 import RezeptAnlegenScreen from './src/view/rezept/RezeptAnlegenScreen';
 import SucheScreen from './src/view/suche/SucheScreen';
@@ -34,6 +35,7 @@ import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
 import type { Rezeptbuch } from './src/core/rezeptbuch/Rezeptbuch';
 import type { Statistik } from './src/core/statistik/Statistik';
+import type { NaehrwertDetail } from './src/core/nutrition/NaehrwertDetail';
 import type { Einkaufsplanung } from './src/core/einkauf/Einkaufsplanung';
 import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
@@ -54,13 +56,16 @@ export default function App() {
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
-  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte' | 'suche' | 'statistik' | 'einkauf'>('woche');
+  const [screen, setScreen] = useState<
+    'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte' | 'suche' | 'statistik' | 'einkauf' | 'details'
+  >('woche');
   const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
   const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
   const [mangelPrognose, setMangelPrognose] = useState<MangelPrognose | null>(null);
   const [dgeReferenz, setDgeReferenz] = useState<DgeReferenz | null>(null);
   const [rezeptbuch, setRezeptbuch] = useState<Rezeptbuch | null>(null);
   const [statistik, setStatistik] = useState<Statistik | null>(null);
+  const [naehrwertDetail, setNaehrwertDetail] = useState<NaehrwertDetail | null>(null);
   const [einkaufsplanung, setEinkaufsplanung] = useState<Einkaufsplanung | null>(null);
   const [profilTreiber, setProfilTreiber] = useState<DbDriver | null>(null);
   const [sucheViewModel, setSucheViewModel] = useState<SucheViewModel | null>(null);
@@ -101,6 +106,7 @@ export default function App() {
           setDgeReferenz(neueQuelle.dgeReferenz());
           setRezeptbuch(neueQuelle.rezeptbuch());
           setStatistik(neueQuelle.statistik());
+          setNaehrwertDetail(neueQuelle.naehrwertDetail());
           setEinkaufsplanung(neueQuelle.einkaufsplanung());
           setProfilTreiber(neueQuelle.profilTreiber());
           // nodejs-mobile-Verdrahtung (FA-500/505/506, P1): Start-Signal des
@@ -142,6 +148,7 @@ export default function App() {
       // FA-851/TC-DBC-10: der alte Profil-Treiber wird beim Wechsel
       // geschlossen - der Rezept-Anlegen-Screen braucht die NEUE Verbindung.
       setProfilTreiber(quelle.profilTreiber());
+      setNaehrwertDetail(quelle.naehrwertDetail());
     } catch (e) {
       // FA-800: Unbekannte Profil-ID -> Hinweis statt Absturz (Chip bleibt aktiv).
       console.warn('Profilwechsel nicht moeglich:', e instanceof Error ? e.message : String(e));
@@ -181,6 +188,7 @@ export default function App() {
       setKategorieLader(() => quelle.kategorieLader());
       setDgeReferenz(quelle.dgeReferenz());
       setProfilTreiber(quelle.profilTreiber());
+      setNaehrwertDetail(quelle.naehrwertDetail());
       return null;
     } catch (e) {
       return e instanceof Error ? e.message : String(e);
@@ -254,7 +262,7 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche', 'statistik', 'einkauf'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche', 'statistik', 'einkauf', 'details'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
@@ -327,6 +335,12 @@ export default function App() {
             i18n={i18n}
             kategorieLader={kategorieLader ?? undefined}
           />
+        ) : (
+          <RezeptbuchHinweis />
+        )
+      ) : screen === 'details' ? (
+        naehrwertDetail ? (
+          <NaehrwertDetailScreen detail={naehrwertDetail} i18n={i18n} />
         ) : (
           <RezeptbuchHinweis />
         )

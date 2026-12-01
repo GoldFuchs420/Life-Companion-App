@@ -34,6 +34,7 @@ import { ActivityRepository } from '../core/activity/ActivityRepository';
 import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
+import { NaehrwertDetail } from '../core/nutrition/NaehrwertDetail';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
 import { Statistik } from '../core/statistik/Statistik';
 import { Einkaufsplanung } from '../core/einkauf/Einkaufsplanung';
@@ -233,6 +234,14 @@ export class Datenquelle {
    */
   mangelPrognose(): MangelPrognose {
     return new MangelPrognose(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Naehrwert-Detailansicht (FA-325) auf der DB des aktiven Profils - neue
+   * Instanz je Aufruf (frische Treiber-Aufloesung wie kochenPlanung).
+   */
+  naehrwertDetail(): NaehrwertDetail {
+    return new NaehrwertDetail(this.treiberFuer(this.aktivesProfil));
   }
 
   /**
