@@ -27,6 +27,8 @@ import BestandScreen from './src/view/bestand/BestandScreen';
 import EinkaufsplanungScreen from './src/view/einkauf/EinkaufsplanungScreen';
 import RezeptAnlegenScreen from './src/view/rezept/RezeptAnlegenScreen';
 import SucheScreen from './src/view/suche/SucheScreen';
+import { TabIcon, type TabBereich } from './src/view/design/TabIcon';
+import { FARBEN, TOUCH_TARGET_MIN } from './src/view/design/Tokens';
 import type { BackendClient } from './src/backend/client/BackendClient';
 import { verbindeBackend } from './src/app/BackendVerdrahtung';
 import type { SucheViewModel } from './src/view/suche/SucheViewModel';
@@ -279,8 +281,12 @@ export default function App() {
             testID={`tab-${b}`}
             style={[styles.tab, screen === b && styles.tabAktiv]}
             onPress={() => setScreen(b)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: screen === b }}
+            accessibilityLabel={i18n.t(b)}
           >
-            <Text style={styles.tabText}>{i18n.t(b)}</Text>
+            <TabIcon bereich={b as TabBereich} aktiv={screen === b} />
+            <Text style={[styles.tabText, screen === b && styles.tabTextAktiv]}>{i18n.t(b)}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -422,20 +428,27 @@ function KochenHinweis() {
 const styles = StyleSheet.create({
   kopf: {
     flexDirection: 'row',
-    backgroundColor: '#121212',
+    flexWrap: 'wrap',
+    backgroundColor: FARBEN.hintergrund,
     paddingHorizontal: 12,
     paddingTop: 40,
     gap: 8,
   },
+  // FA-903-Grundlage: Touch-Ziele mindestens 48 dp
   tab: {
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#424242',
-    paddingVertical: 4,
-    paddingHorizontal: 14,
+    borderColor: FARBEN.rahmen,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    minHeight: TOUCH_TARGET_MIN,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
   },
-  tabAktiv: { borderColor: '#4CAF50', backgroundColor: '#1B2E1B' },
-  tabText: { color: '#BDBDBD', fontSize: 13 },
-  hinweisBlock: { flex: 1, backgroundColor: '#121212', padding: 24 },
-  hinweisText: { color: '#FFB74D' },
+  tabAktiv: { borderColor: FARBEN.akzent, backgroundColor: '#1B2E1B' },
+  tabText: { color: FARBEN.textSekundaer, fontSize: 13 },
+  tabTextAktiv: { color: FARBEN.text, fontWeight: '700' },
+  hinweisBlock: { flex: 1, backgroundColor: FARBEN.hintergrund, padding: 24 },
+  hinweisText: { color: FARBEN.warnung },
 });
