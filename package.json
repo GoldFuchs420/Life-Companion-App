@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bundle:erzeugen": "node tools/erzeugeBundle.mjs"
   },
   "dependencies": {
     "expo": "~52.0.46",
