@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 22):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 23):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Backend-Start-Durchlauf (Rev. 22, 134 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-I18n-Durchlauf (Rev. 23, 137 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -337,6 +337,7 @@ Automatisierte Abdeckung nach dem M3-Backend-Start-Durchlauf (Rev. 22, 134 Tests
 | TC-EXP (01–04) | `tests/db/exportImport.test.ts` (`ExportRepository`, FA-104) | umgesetzt: Export-Bundle inkl. schema_version aus db_meta (01), Round-Trip auf frischer Installation inkl. Kalender-Eintraege (02), Versionskonflikt → Hinweis statt Halbaufnahme (03), invalide Datei → klarer Fehler statt Absturz (FA-800, 04) |
 | TC-EXP-05 (FA-103, Zwei-Profile-Vergleich) | `tests/db/profilVergleich.test.ts` (`ProfilVergleich`/`profilSeite`) | umgesetzt: zwei Profil-DBs nebeneinander – Statistiken (Gesamtzeit, kcal-Verbrauch aus Vorlagen kcal/h), Kategoriezeit je Profil, kcal ø/Tag via Atwater (O-2); unvollständig erfasste Tage kenntlich gemacht statt stiller 0-Durchschnitte (FA-341/FA-800) |
 | TC-START (01–03) | `tests/backend/backendStart.test.ts` (`BackendStartProzess`, FA-500 P1/P9) | umgesetzt: 127.0.0.1-Bind mit freiem Port, idempotenter Start (01), BackendClient-Handshake gegen den echten Server + Stopp → FA-800-Fallback `app_ohne_backend` + Wiederanlauf (02), strukturierter BackendStartFehler statt Absturz (03); nodejs-mobile-Glue bleibt dünn und ruft nur `starten()`/`stoppen()` |
-| TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
+| TC-I18N (01–03, Grundlage) | `tests/unit/i18n.test.ts` (`src/core/i18n/I18n.ts`, FA-106) | umgesetzt: fünf Sprachen DE/EN/FR/IT/ES mit Vollständigkeits-Check je Schüssel (01), Deutsch-Fallback bei fehlender Übersetzung statt roher Keys + Sprachwechsel zur Laufzeit (02), Währung folgt Profil-Einstellung (Standard EUR, Intl mit FA-800-Fallback) (03); die Maestro-Flows bleiben bei TC-UI-10 |
+| TC-UI, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).
