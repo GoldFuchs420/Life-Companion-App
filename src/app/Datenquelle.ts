@@ -36,6 +36,7 @@ import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { NaehrwertDetail } from '../core/nutrition/NaehrwertDetail';
 import { BestandNaehrwerte, type BestandPostenDetail } from '../core/stock/BestandNaehrwerte';
+import { VerbrauchsVorschlaege, type VerbrauchsVorschlag } from '../core/stock/VerbrauchsVorschlaege';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
 import { Statistik } from '../core/statistik/Statistik';
 import { Einkaufsplanung } from '../core/einkauf/Einkaufsplanung';
@@ -253,6 +254,15 @@ export class Datenquelle {
   bestandLader(): () => BestandPostenDetail[] {
     const db = this.treiberFuer(this.aktivesProfil);
     return () => new BestandNaehrwerte(db).liste(heuteIso());
+  }
+
+  /**
+   * "Verwende was da ist"-Vorschlaege (FA-405) auf der DB des aktiven
+   * Profils - Lader-Fabrik wie bestandLader (frisch je Aufruf, FA-852).
+   */
+  verbrauchsLader(): () => VerbrauchsVorschlag[] {
+    const db = this.treiberFuer(this.aktivesProfil);
+    return () => new VerbrauchsVorschlaege(db).vorschlaege(heuteIso());
   }
 
   /**
