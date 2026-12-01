@@ -37,6 +37,8 @@ import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
 import type { DgeReferenz } from '../core/nutrition/DgeComparator';
 import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
+import { SucheViewModel } from '../view/suche/SucheViewModel';
+import type { BackendClient } from '../backend/client/BackendClient';
 
 export const AKTIV_PROFIL_SCHLUESSEL = 'aktiv_profil';
 export const STANDARD_PROFIL_ID = 'p-1';
@@ -192,9 +194,24 @@ export class Datenquelle {
     return this.treiberFuer(this.aktivesProfil);
   }
 
+  /** Treiber der app.db (Einwilligungen FA-507, Profil-Verwaltung). */
+  appTreiber(): DbDriver {
+    return this.app;
+  }
+
   /** Rezeptbuch-Kern (FA-360..363) auf der DB des aktiven Profils. */
   rezeptbuch(): Rezeptbuch {
     return new Rezeptbuch(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Suche-ViewModel (FA-501..507): Einwilligungen (FA-507) liegen in app.db,
+   * der Commit (FA-503) schreibt in die DB des AKTIVEN Profils - der Treiber
+   * wird je Aufruf frisch aufgeloest (FA-852/FA-800). Der BackendClient kommt
+   * vom App-Start; null = ohne Backend (FA-800-Hinweis im Suche-Screen).
+   */
+  suche(client: BackendClient | null): SucheViewModel {
+    return new SucheViewModel(client, this.app, () => this.treiberFuer(this.aktivesProfil));
   }
 
   /**

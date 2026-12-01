@@ -1,0 +1,77 @@
+/**
+ * useSuche (FA-501..507, MVVM-React-Bindung): Hook fuer den Suche-Screen.
+ * Haelt Suchbegriff und gewaehlten Provider, die Einwilligungen (FA-507)
+ * und die Trefferliste; Suche und Uebernehmen (FA-503) delegieren ans
+ * SucheViewModel. FA-800: Hinweise als Text statt Absturz.
+ */
+import { useCallback, useMemo, useState } from 'react';
+import { SucheViewModel, type CommitErgebnis } from './SucheViewModel';
+import type { BackendClient } from '../../backend/client/BackendClient';
+import type { DbDriver } from '../../core/db/driver';
+import { PROVIDER_IDS } from '../../core/suche/SucheCommit';
+import type { ProviderId, SearchResult } from '../../backend/proxy/types';
+import type { I18n } from '../../core/i18n/I18n';
+
+export function useSuche(
+  client: BackendClient | null,
+  appDb: DbDriver,
+  profilDb: () => DbDriver,
+  i18n?: I18n,
+) {
+  const viewModel = useMemo(
+    () => new SucheViewModel(client, appDb, profilDb, i18n),
+    [client, appDb, profilDb, i18n],
+  );
+  const [begriff, setBegriff] = useState('');
+  const [provider, setProvider] = useState<ProviderId>(PROVIDER_IDS[0] as ProviderId);
+  const [treffer, setTreffer] = useState<SearchResult[]>([]);
+  const [hinweis, setHinweis] = useState<string | null>(null);
+  const [sucheLaeuft, setSucheLaeuft] = useState(false);
+  const [commit, setCommit] = useState<CommitErgebnis | null>(null);
+  // Versionszaehler: nach Einwilligungs-Aenderung frisch lesen (FA-507-Toggle).
+  const [consentVersion, setConsentVersion] = useState(0);
+
+  const consentListe = useMemo(
+    () => PROVIDER_IDS.map((p) => ({ id: p, granted: viewModel.einwilligung(p) })),
+    [viewModel, consentVersion],
+  );
+
+  const consentAendern = useCallback(
+    (p: ProviderId, granted: boolean): void => {
+      viewModel.einwilligungSetzen(p, granted);
+      setConsentVersion((v) => v + 1);
+    },
+    [viewModel],
+  );
+
+  const suchen = useCallback(async (): Promise<void> => {
+    setCommit(null);
+    setSucheLaeuft(true);
+    const res = await viewModel.suche(begriff, provider);
+    setSucheLaeuft(false);
+    setTreffer(res.treffer);
+    setHinweis(res.hinweis);
+  }, [viewModel, begriff, provider]);
+
+  const uebernehmen = useCallback(
+    (t: SearchResult): void => {
+      setCommit(viewModel.committen(t));
+    },
+    [viewModel],
+  );
+
+  return {
+    begriff,
+    setBegriff,
+    provider,
+    setProvider,
+    consentListe,
+    consentAendern,
+    treffer,
+    hinweis,
+    sucheLaeuft,
+    commit,
+    suchen,
+    uebernehmen,
+  };
+}

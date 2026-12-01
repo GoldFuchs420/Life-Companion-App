@@ -22,6 +22,9 @@ import KochenScreen from './src/view/kochen/KochenScreen';
 import MangelScreen from './src/view/mangel/MangelScreen';
 import RezeptbuchScreen from './src/view/rezeptbuch/RezeptbuchScreen';
 import RezeptAnlegenScreen from './src/view/rezept/RezeptAnlegenScreen';
+import SucheScreen from './src/view/suche/SucheScreen';
+import { BackendClient } from './src/backend/client/BackendClient';
+import type { SucheViewModel } from './src/view/suche/SucheViewModel';
 import { I18n } from './src/core/i18n/I18n';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
@@ -30,6 +33,11 @@ import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
+
+// P1 (docs/proxy-api.md): nur 127.0.0.1; der Port wird in einer spaeteren
+// Stufe vom nodejs-mobile-Start (E1) gemeldet - bis dahin bleibt der Client
+// unverbunden und die Suche zeigt den FA-800-Hinweis (app ohne Backend).
+const BACKEND_BASIS_URL = 'http://127.0.0.1:8765/api/v1';
 
 // Bis die Datenquelle bereit ist: strukturierter Fehler -> FA-800-Hinweis im Screen.
 function nochNichtBereit(): WochenansichtLader {
@@ -43,13 +51,17 @@ export default function App() {
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
-  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte'>('woche');
+  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte' | 'suche'>('woche');
   const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
   const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
   const [mangelPrognose, setMangelPrognose] = useState<MangelPrognose | null>(null);
   const [dgeReferenz, setDgeReferenz] = useState<DgeReferenz | null>(null);
   const [rezeptbuch, setRezeptbuch] = useState<Rezeptbuch | null>(null);
   const [profilTreiber, setProfilTreiber] = useState<DbDriver | null>(null);
+  const [sucheViewModel, setSucheViewModel] = useState<SucheViewModel | null>(null);
+  const [appTreiber, setAppTreiber] = useState<DbDriver | null>(null);
+  // Ein Versuch je Suchklick (FA-506-Retry macht der Nutzer durch erneutes Suchen).
+  const backendClient = useMemo(() => new BackendClient(BACKEND_BASIS_URL, { versuche: 1 }), []);
   const i18n = useMemo(() => new I18n(), []);
   const [aktivesProfil, setAktivesProfil] = useState<ProfilEintrag | null>(null);
   const [quelle, setQuelle] = useState<Datenquelle | null>(null);
@@ -80,6 +92,8 @@ export default function App() {
           setDgeReferenz(neueQuelle.dgeReferenz());
           setRezeptbuch(neueQuelle.rezeptbuch());
           setProfilTreiber(neueQuelle.profilTreiber());
+          setSucheViewModel(neueQuelle.suche(backendClient));
+          setAppTreiber(neueQuelle.appTreiber());
         }
       } catch (e) {
         // FA-800: App bleibt im Hinweis-Betrieb (Wochenansicht zeigt den Text).
@@ -110,7 +124,7 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
@@ -140,17 +154,40 @@ export default function App() {
         ) : (
           <KochenHinweis />
         )
-      ) : mangelPrognose && dgeReferenz ? (
-        <MangelScreen
-          prognose={mangelPrognose}
-          referenz={dgeReferenz}
-          kategorieId={kochenKategorie}
-          i18n={i18n}
-        />
-      ) : rezeptbuch ? (
-        <RezeptbuchScreen rezeptbuch={rezeptbuch} referenz={dgeReferenz} i18n={i18n} />
-      ) : profilTreiber ? (
-        <RezeptAnlegenScreen db={profilTreiber} i18n={i18n} />
+      ) : screen === 'mangel' ? (
+        mangelPrognose && dgeReferenz ? (
+          <MangelScreen
+            prognose={mangelPrognose}
+            referenz={dgeReferenz}
+            kategorieId={kochenKategorie}
+            i18n={i18n}
+          />
+        ) : (
+          <MangelHinweis />
+        )
+      ) : screen === 'rezeptbuch' ? (
+        rezeptbuch ? (
+          <RezeptbuchScreen rezeptbuch={rezeptbuch} referenz={dgeReferenz} i18n={i18n} />
+        ) : (
+          <RezeptbuchHinweis />
+        )
+      ) : screen === 'rezepte' ? (
+        profilTreiber ? (
+          <RezeptAnlegenScreen db={profilTreiber} i18n={i18n} />
+        ) : (
+          <RezeptbuchHinweis />
+        )
+      ) : screen === 'suche' ? (
+        sucheViewModel && appTreiber ? (
+          <SucheScreen
+            client={backendClient}
+            appDb={appTreiber}
+            profilDb={() => quelle!.profilTreiber()}
+            i18n={i18n}
+          />
+        ) : (
+          <RezeptbuchHinweis />
+        )
       ) : (
         <RezeptbuchHinweis />
       )}
