@@ -6,9 +6,16 @@
  * staendige Tage/Fehlwerte erscheinen als kenntliche Hinweise. FA-800:
  * Fehler als Hinweistext statt Absturz. Design dunkel wie Rezeptbuch/Kochen.
  */
+import { useMemo } from 'react';
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
 import type { Statistik } from '../../core/statistik/Statistik';
 import type { DgeReferenz } from '../../core/nutrition/DgeComparator';
+import {
+  RING_GROESSE,
+  balkenZeilen,
+  ringSegmente,
+} from '../../core/statistik/DiagrammDaten';
 import { I18n } from '../../core/i18n/I18n';
 import { useStatistik, RANGEN } from './useStatistik';
 
@@ -35,6 +42,8 @@ export default function StatistikScreen({
   );
   const r = ergebnis?.ergebnis ?? null;
   const leer = r != null && r.kategorien.length === 0 && r.dge.zeilen.every((z) => z.intake_pro_tag === 0);
+  const balken = useMemo(() => balkenZeilen(r?.dge.zeilen ?? []), [r]);
+  const ring = useMemo(() => ringSegmente(r?.kategorien ?? []), [r]);
 
   return (
     <View style={styles.root}>
@@ -91,24 +100,54 @@ export default function StatistikScreen({
             ) : null}
 
             <Text style={styles.abschnitt}>{i18n.t('statistik_dge')}</Text>
-            {r.dge.zeilen.map((z) => (
-              <View key={z.nutrient_name} style={styles.dgeZeile}>
-                <View style={[styles.ampelDot, { backgroundColor: AMPEL_FARBE[z.status] ?? '#757575' }]} />
-                <Text style={styles.zeilenWert}>
-                  {z.nutrient_name}: {z.intake_pro_tag} / {z.empfohlen_tag} {z.einheit}
-                </Text>
+            {balken.map((b, i) => (
+              <View key={`${b.nutrient_name}-${i}`} style={styles.balkenZeile} testID={`diagramm-balken-${i}`}>
+                <View style={styles.balkenTrack}>
+                  <View
+                    style={[
+                      styles.balkenFuell,
+                      { width: `${b.fuellProzent}%`, backgroundColor: b.farbe },
+                    ]}
+                  />
+                </View>
+                <Text style={styles.balkenText}>{b.tooltip}</Text>
               </View>
             ))}
 
             <Text style={styles.abschnitt}>{i18n.t('statistik_kategorien')}</Text>
-            {r.kategorien.map((k) => (
-              <View key={k.kategorie_id} style={styles.katZeile}>
-                <Text style={styles.zeilenWert}>
-                  {k.name}: {k.minuten} min
-                  {k.kcal_verbrauch > 0 ? ` \u2013 ${k.kcal_verbrauch} kcal` : ''}
+            {ring.segmente.length > 0 ? (
+              <View style={styles.ringWrap} testID="diagramm-ring">
+                <Svg width={RING_GROESSE} height={RING_GROESSE} viewBox="0 0 120 120">
+                  {ring.segmente.map((s, i) =>
+                    s.pfad === '' ? (
+                      <Circle
+                        key={i}
+                        cx={60}
+                        cy={60}
+                        r={44}
+                        stroke={s.farbe}
+                        strokeWidth={24}
+                        fill="none"
+                      />
+                    ) : (
+                      <Path key={i} d={s.pfad} fill={s.farbe} />
+                    ),
+                  )}
+                </Svg>
+                <Text style={styles.ringSumme}>
+                  {ring.gesamtMinuten} min
                 </Text>
               </View>
+            ) : null}
+            {ring.segmente.map((s, i) => (
+              <View key={`${s.label}-${i}`} style={styles.legendeZeile} testID={`diagramm-legende-${i}`}>
+                <View style={[styles.legendeDot, { backgroundColor: s.farbe }]} />
+                <Text style={styles.zeilenWert}>{s.tooltip}</Text>
+              </View>
             ))}
+            {r.kategorien.length === 0 && r.dge.zeilen.length === 0 ? (
+              <Text style={styles.hinweis}>{i18n.t('statistik_leer')}</Text>
+            ) : null}
             <Text style={styles.summe} testID="statistik-summe">
               {i18n.t('statistik_gesamt')}:{' '}
               {r.gesamtMinuten} min
@@ -155,4 +194,17 @@ const styles = StyleSheet.create({
   zeilenWert: { color: '#E0E0E0' },
   katZeile: { paddingVertical: 2 },
   summe: { color: '#90CAF9', marginTop: 8, fontWeight: '600' },
+  balkenZeile: { paddingVertical: 3 },
+  balkenTrack: {
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: '#2A2A2A',
+    overflow: 'hidden',
+  },
+  balkenFuell: { height: 10, borderRadius: 5 },
+  balkenText: { color: '#BDBDBD', fontSize: 12, marginTop: 2 },
+  ringWrap: { alignItems: 'center', marginTop: 8 },
+  ringSumme: { color: '#E0E0E0', marginTop: -70, fontWeight: '700' },
+  legendeZeile: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 2 },
+  legendeDot: { width: 10, height: 10, borderRadius: 5 },
 });
