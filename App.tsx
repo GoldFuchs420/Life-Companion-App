@@ -52,6 +52,7 @@ import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
+import type { RecurrenceInput } from './src/core/dao/ActivityDao';
 import { AktivitaetAnlegen } from './src/core/aktivitaet/AktivitaetAnlegen';
 import { AktivitaetBearbeiten, type AktivitaetDetails } from './src/core/aktivitaet/AktivitaetBearbeiten';
 
@@ -320,6 +321,8 @@ export default function App() {
     start: string;
     ende: string;
     kategorie_id: number;
+    /** FA-207-UI: optionale Regeln (FA-207a-d, kombinierbar). */
+    wiederholungen?: RecurrenceInput[];
   }): string | null {
     if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
     try {

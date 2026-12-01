@@ -15,6 +15,7 @@
  */
 import type { DbDriver } from '../db/driver';
 import { ActivityDao, type RecurrenceInput } from '../dao/ActivityDao';
+import { regelFehler } from './RegelPruefung';
 
 export class AktivitaetBearbeitenFehler extends Error {
   constructor(
@@ -44,10 +45,6 @@ export interface AktivitaetAenderung {
 }
 
 const WANDUHR_MUSTER = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
-const DATUM_MUSTER = /^\d{4}-\d{2}-\d{2}$/;
-const JAHRSTAG_MUSTER = /^\d{2}-\d{2}$/;
-const WOCHENTAGE_ERLAUBT = new Set(['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So']);
-const EINHEITEN_ERLAUBT = new Set(['stunden', 'tage', 'wochen', 'monate', 'jahre']);
 
 export interface AktivitaetDetails {
   titel: string;
@@ -161,61 +158,7 @@ export class AktivitaetBearbeiten {
 
   /** FA-800: ungueltige Regeln sind ein strukturierter Fehler (VOR dem Schreiben). */
   private pruefeRegel(regel: RecurrenceInput): void {
-    if (!DATUM_MUSTER.test(regel.startdatum)) {
-      throw new AktivitaetBearbeitenFehler('REGEL_UNGUELTIG', "startdatum muss 'YYYY-MM-DD' sein (FA-800)");
-    }
-    if (regel.enddatum != null) {
-      if (!DATUM_MUSTER.test(regel.enddatum) || regel.enddatum < regel.startdatum) {
-        throw new AktivitaetBearbeitenFehler(
-          'REGEL_UNGUELTIG',
-          'enddatum muss ein Datum >= startdatum sein (FA-800)',
-        );
-      }
-    }
-    switch (regel.typ) {
-      case 'intervall':
-        if (!Number.isInteger(regel.intervall) || (regel.intervall ?? 0) < 1) {
-          throw new AktivitaetBearbeitenFehler('REGEL_UNGUELTIG', 'Intervall muss eine ganze Zahl >= 1 sein (FA-800)');
-        }
-        if (!regel.einheit || !EINHEITEN_ERLAUBT.has(regel.einheit)) {
-          throw new AktivitaetBearbeitenFehler(
-            'REGEL_UNGUELTIG',
-            'einheit muss stunden/tage/wochen/monate/jahre sein (FA-800)',
-          );
-        }
-        break;
-      case 'wochentage': {
-        const teile = (regel.wochentage ?? '').split(',').filter((t) => t.length > 0);
-        if (teile.length === 0 || teile.some((t) => !WOCHENTAGE_ERLAUBT.has(t))) {
-          throw new AktivitaetBearbeitenFehler(
-            'REGEL_UNGUELTIG',
-            'wochentage muss eine kommagetrennte Liste Mo,Di,Mi,Do,Fr,Sa,So sein (FA-800)',
-          );
-        }
-        break;
-      }
-      case 'monatstag':
-        if (!Number.isInteger(regel.tag_im_monat) || (regel.tag_im_monat ?? 0) < 1 || (regel.tag_im_monat ?? 0) > 31) {
-          throw new AktivitaetBearbeitenFehler('REGEL_UNGUELTIG', 'tag_im_monat muss 1..31 sein (FA-800)');
-        }
-        break;
-      case 'jahrstag': {
-        if (!JAHRSTAG_MUSTER.test(regel.tag_im_jahr ?? '')) {
-          throw new AktivitaetBearbeitenFehler('REGEL_UNGUELTIG', "tag_im_jahr muss 'MM-DD' sein (FA-800)");
-        }
-        const monat = Number((regel.tag_im_jahr ?? '').slice(0, 2));
-        const tag = Number((regel.tag_im_jahr ?? '').slice(3, 5));
-        const probe = new Date(Date.UTC(2000, monat - 1, tag));
-        if (
-          !Number.isInteger(monat) || !Number.isInteger(tag) ||
-          probe.getUTCMonth() !== monat - 1 || probe.getUTCDate() !== tag
-        ) {
-          throw new AktivitaetBearbeitenFehler('REGEL_UNGUELTIG', 'tag_im_jahr ist kein reales Datum (FA-800)');
-        }
-        break;
-      }
-      default:
-        throw new AktivitaetBearbeitenFehler('REGEL_UNGUELTIG', 'Unbekannter Regel-Typ (FA-800)');
-    }
+    const f = regelFehler(regel); // gemeinsame FA-800-Pruefung (FA-207a-d, single source)
+    if (f) throw new AktivitaetBearbeitenFehler('REGEL_UNGUELTIG', f);
   }
 }
