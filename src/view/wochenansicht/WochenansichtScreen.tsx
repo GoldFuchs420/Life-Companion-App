@@ -13,6 +13,8 @@ import type { KalenderInstanz } from '../../core/activity/ActivityRepository';
 import type { KategorieZeile } from '../../core/dao/KategorieDao';
 import type { ProfilEintrag } from '../../core/db/ProfilVerwaltung';
 import { I18n } from '../../core/i18n/I18n';
+import type { AktivitaetDetails } from '../../core/aktivitaet/AktivitaetBearbeiten';
+import type { RecurrenceInput } from '../../core/dao/ActivityDao';
 import { useWochenansicht } from './useWochenansicht';
 import type { WochenansichtLader } from './WochenansichtViewModel';
 
@@ -20,18 +22,21 @@ function uhrzeit(iso: string): string {
   return iso.slice(11, 16);
 }
 
-function instanzZeile(inst: KalenderInstanz) {
+function instanzZeile(inst: KalenderInstanz, onOeffnen: () => void) {
   return (
-    <View
+    <TouchableOpacity
       key={`${inst.aktivitaet_id}-${inst.start}`}
+      testID={`instanz-tap-${inst.aktivitaet_id}-${inst.start}`}
       style={[styles.instanz, inst.konflikt_beschaeftigt && styles.konflikt, inst.gefiltert && styles.gefiltert]}
+      onPress={onOeffnen}
+      accessibilityLabel={`${inst.titel} ${inst.start}`}
     >
       <Text style={styles.instanzZeit}>
         {uhrzeit(inst.start)}{'\u2013'}{uhrzeit(inst.ende)}
       </Text>
       <Text style={styles.instanzTitel}>{inst.titel}</Text>
       {inst.gefiltert ? <Text style={styles.filterHinweis}>gefiltert</Text> : null}
-    </View>
+    </TouchableOpacity>
   );
 }
 
@@ -45,6 +50,9 @@ export default function WochenansichtScreen({
   profilUmbenennen,
   profilLoeschen,
   aktivitaetErstellen,
+  aktivitaetBearbeiten,
+  aktivitaetLoeschen,
+  aktivitaetDetails,
 }: {
   lader: WochenansichtLader;
   startFokus?: string;
@@ -60,6 +68,23 @@ export default function WochenansichtScreen({
   profilLoeschen?: (id: string) => string | null;
   /** FA-205: legt die Aktivitaet aus der Tageszelle an; liefert FA-800-Hinweis oder null. */
   aktivitaetErstellen?: (entwurf: { titel: string; start: string; ende: string; kategorie_id: number }) => string | null;
+  /** FA-212: bearbeitet die Serie als Ganzes; liefert FA-800-Hinweis oder null. */
+  aktivitaetBearbeiten?: (
+    id: string,
+    aenderung: {
+      titel: string;
+      start: string;
+      ende: string;
+      kategorie_id: number;
+      prioritaet?: 'beschaeftigt' | 'abwesend' | 'verfuegbar';
+      beschreibung?: string | null;
+      wiederholungen: RecurrenceInput[];
+    },
+  ) => string | null;
+  /** FA-212: loescht die Serie als Ganzes; liefert FA-800-Hinweis oder null. */
+  aktivitaetLoeschen?: (id: string) => string | null;
+  /** FA-212: liest die Serie fuer die Dialog-Vorbefuellung. */
+  aktivitaetDetails?: (id: string) => AktivitaetDetails | null;
 }) {
   const {
     modell,
@@ -155,6 +180,124 @@ export default function WochenansichtScreen({
       return;
     }
     setNeuTag(null);
+  }
+
+  // FA-212: Serie nur als Ganzes bearbeiten - der Tap auf eine Instanz
+  // oeffnet den Dialog mit den vollstaendig vorbelegten Werten; die
+  // Regelmenge wird als Kopie gefuehrt und beim Speichern komplett ersetzt.
+  const [editZiel, setEditZiel] = useState<{ id: string; datum: string; prioritaet: 'beschaeftigt' | 'abwesend' | 'verfuegbar'; beschreibung: string | null } | null>(null);
+  const [editTitel, setEditTitel] = useState('');
+  const [editStart, setEditStart] = useState('08:00');
+  const [editDauer, setEditDauer] = useState('60');
+  const [editKategorie, setEditKategorie] = useState<number | null>(null);
+  const [editRegeln, setEditRegeln] = useState<RecurrenceInput[]>([]);
+  // Entwurf einer zusaetzlichen Regel im Dialog
+  const [regelTyp, setRegelTyp] = useState<'intervall' | 'wochentage' | 'monatstag' | 'jahrstag'>('intervall');
+  const [regelIntervall, setRegelIntervall] = useState('1');
+  const [regelEinheit, setRegelEinheit] = useState<RecurrenceInput['einheit']>('tage');
+  const [regelTage, setRegelTage] = useState<string[]>([]);
+  const [regelMonatstag, setRegelMonatstag] = useState('1');
+  const [regelJahrstag, setRegelJahrstag] = useState('01-01');
+  const [regelEnddatum, setRegelEnddatum] = useState('');
+  const [editHinweis, setEditHinweis] = useState<string | null>(null);
+  const [editLoeschBestaetigt, setEditLoeschBestaetigt] = useState(false);
+
+  const WOCHENTAG_CHIPS: Array<{ kuerzel: 'Mo' | 'Di' | 'Mi' | 'Do' | 'Fr' | 'Sa' | 'So'; label: string }> = [
+    { kuerzel: 'Mo', label: 'Mo' },
+    { kuerzel: 'Di', label: 'Di' },
+    { kuerzel: 'Mi', label: 'Mi' },
+    { kuerzel: 'Do', label: 'Do' },
+    { kuerzel: 'Fr', label: 'Fr' },
+    { kuerzel: 'Sa', label: 'Sa' },
+    { kuerzel: 'So', label: 'So' },
+  ];
+
+  function editOeffnen(id: string, instanzStart: string, titel: string, kategorieId: number, prioritaet: 'beschaeftigt' | 'abwesend' | 'verfuegbar'): void {
+    const details = aktivitaetDetails?.(id);
+    setEditZiel({ id, datum: instanzStart.slice(0, 10), prioritaet, beschreibung: details?.beschreibung ?? null });
+    setEditTitel(titel);
+    setEditStart(instanzStart.slice(11, 16));
+    setEditDauer('60');
+    setEditKategorie(kategorieId);
+    setEditRegeln(details?.wiederholungen ?? []);
+    setRegelTyp('intervall');
+    setRegelIntervall('1');
+    setRegelEinheit('tage');
+    setRegelTage([]);
+    setRegelMonatstag('1');
+    setRegelJahrstag('01-01');
+    setRegelEnddatum('');
+    setEditHinweis(null);
+    setEditLoeschBestaetigt(false);
+  }
+
+  function regelHinzufuegen(): void {
+    if (!editZiel) return;
+    const intervall = Number.parseInt(regelIntervall, 10);
+    const regel: RecurrenceInput = {
+      typ: regelTyp,
+      intervall: Number.isFinite(intervall) ? intervall : undefined,
+      einheit: regelTyp === 'intervall' ? regelEinheit : undefined,
+      wochentage: regelTyp === 'wochentage' ? [...regelTage].sort().join(',') : undefined,
+      tag_im_monat: regelTyp === 'monatstag' ? Number.parseInt(regelMonatstag, 10) : undefined,
+      tag_im_jahr: regelTyp === 'jahrstag' ? regelJahrstag : undefined,
+      startdatum: editZiel.datum,
+      enddatum: regelEnddatum.trim().length > 0 ? regelEnddatum.trim() : null,
+    };
+    setEditRegeln([...editRegeln, regel]); // FA-305-Sinnbild: Entwurf bleibt erhalten, nichts geht verloren
+    setRegelEnddatum('');
+  }
+
+  function editSpeichern(): void {
+    if (!editZiel) return;
+    const dauer = Number.parseInt(editDauer, 10);
+    if (!Number.isFinite(dauer) || dauer <= 0) {
+      setEditHinweis(i18n.t('neu_hinweis_zeit'));
+      return;
+    }
+    const startMin = Number.parseInt(editStart.slice(0, 2), 10) * 60 + Number.parseInt(editStart.slice(3, 5), 10);
+    const ende = new Date(`${editZiel.datum}T00:00:00.000Z`);
+    ende.setUTCMinutes(startMin + dauer);
+    const fehler = aktivitaetBearbeiten?.(editZiel.id, {
+      titel: editTitel,
+      start: `${editZiel.datum}T${editStart}`,
+      ende: ende.toISOString().slice(0, 16),
+      kategorie_id: editKategorie ?? 0,
+      prioritaet: editZiel.prioritaet,
+      beschreibung: editZiel.beschreibung,
+      wiederholungen: editRegeln,
+    });
+    if (fehler) {
+      setEditHinweis(fehler); // FA-800: Dialog bleibt offen, Entwurf erhalten
+      return;
+    }
+    setEditZiel(null);
+  }
+
+  function editLoeschen(): void {
+    if (!editZiel) return;
+    if (!editLoeschBestaetigt) {
+      // FA-105-Geist: Loeschen erst nach bewusster Bestaetigung (zwei Taps).
+      setEditLoeschBestaetigt(true);
+      return;
+    }
+    const fehler = aktivitaetLoeschen?.(editZiel.id);
+    if (fehler) {
+      setEditHinweis(fehler);
+      return;
+    }
+    setEditZiel(null);
+  }
+
+  function regelLabel(r: RecurrenceInput): string {
+    const basis = r.typ === 'intervall'
+      ? `${r.intervall ?? 1} ${r.einheit ?? ''}`
+      : r.typ === 'wochentage'
+        ? r.wochentage ?? ''
+        : r.typ === 'monatstag'
+          ? `${i18n.t('edit_typ_monatstag')} ${r.tag_im_monat ?? ''}`
+          : `${i18n.t('edit_typ_jahrstag')} ${r.tag_im_jahr ?? ''}`;
+    return `${i18n.t(`edit_typ_${r.typ}`)}: ${basis}`;
   }
 
   if (hinweis || !modell) {
@@ -268,7 +411,15 @@ export default function WochenansichtScreen({
                 {tag.summeMin > 0 ? `  \u00b7  ${tag.summeMin} min` : ''}
               </Text>
             </TouchableOpacity>
-            {tag.instanzen.length === 0 ? <Text style={styles.leer}>-</Text> : tag.instanzen.map(instanzZeile)}
+            {tag.instanzen.length === 0 ? (
+              <Text style={styles.leer}>-</Text>
+            ) : (
+              tag.instanzen.map((inst) =>
+                instanzZeile(inst, () =>
+                  editOeffnen(inst.aktivitaet_id, inst.start, inst.titel, inst.kategorie_id, inst.prioritaet),
+                ),
+              )
+            )}
           </View>
         ))}
       </ScrollView>
@@ -377,6 +528,193 @@ export default function WochenansichtScreen({
           </View>
         </View>
       ) : null}
+      {editZiel ? (
+        <View style={styles.overlay} testID="edit-ereignis-dialog">
+          <ScrollView style={styles.dialogScroll} contentContainerStyle={styles.dialog}>
+            <Text style={styles.dialogTitel}>{i18n.t('edit_ereignis')}</Text>
+            <Text style={styles.dialogText}>{i18n.t('edit_serie_hinweis')}</Text>
+            <TextInput
+              testID="edit-titel"
+              style={styles.eingabe}
+              value={editTitel}
+              onChangeText={setEditTitel}
+              placeholder={i18n.t('neu_titel')}
+              placeholderTextColor="#616161"
+            />
+            <View style={styles.zeile}>
+              <TextInput
+                testID="edit-start"
+                style={[styles.eingabe, styles.eingabeHalb]}
+                value={editStart}
+                onChangeText={setEditStart}
+                placeholder={i18n.t('neu_start')}
+                placeholderTextColor="#616161"
+              />
+              <TextInput
+                testID="edit-dauer"
+                style={[styles.eingabe, styles.eingabeHalb]}
+                value={editDauer}
+                onChangeText={setEditDauer}
+                keyboardType="numeric"
+                placeholder={i18n.t('neu_dauer')}
+                placeholderTextColor="#616161"
+              />
+            </View>
+            <View style={styles.zeile}>
+              {liste.map((k) => {
+                const aktiv = editKategorie === k.id;
+                return (
+                  <TouchableOpacity
+                    key={k.id}
+                    testID={`edit-kat-${k.id}`}
+                    style={[styles.chip, aktiv && styles.chipAktiv]}
+                    onPress={() => setEditKategorie(k.id)}
+                  >
+                    <View style={[styles.chipDot, { backgroundColor: k.farbe }]} />
+                    <Text style={[styles.chipText, aktiv && styles.chipTextAktiv]}>{k.name}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <Text style={styles.dialogTitel}>{i18n.t('edit_typ')}</Text>
+            {editRegeln.length > 0 ? (
+              <View style={styles.zeile}>
+                {editRegeln.map((r, index) => (
+                  <TouchableOpacity
+                    key={`${r.typ}-${index}`}
+                    testID={`edit-regel-weg-${index}`}
+                    style={[styles.chip, styles.chipAktiv]}
+                    onPress={() => setEditRegeln(editRegeln.filter((_, i) => i !== index))}
+                    accessibilityLabel={i18n.t('edit_regel_weg')}
+                  >
+                    <Text style={styles.chipTextAktiv}>{regelLabel(r)} {'\u00d7'}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.dialogText}>{i18n.t('edit_typ_keine')}</Text>
+            )}
+            <View style={styles.zeile}>
+              {(['intervall', 'wochentage', 'monatstag', 'jahrstag'] as const).map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  testID={`edit-typ-${t}`}
+                  style={[styles.chip, regelTyp === t && styles.chipAktiv]}
+                  onPress={() => setRegelTyp(t)}
+                >
+                  <Text style={[styles.chipText, regelTyp === t && styles.chipTextAktiv]}>
+                    {i18n.t(`edit_typ_${t}`)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {regelTyp === 'intervall' ? (
+              <View style={styles.zeile}>
+                <TextInput
+                  testID="edit-intervall"
+                  style={[styles.eingabe, styles.eingabeHalb]}
+                  value={regelIntervall}
+                  onChangeText={setRegelIntervall}
+                  keyboardType="numeric"
+                  placeholder={i18n.t('edit_intervall')}
+                  placeholderTextColor="#616161"
+                />
+                <View style={styles.zeile}>
+                  {(['stunden', 'tage', 'wochen', 'monate', 'jahre'] as const).map((e) => (
+                    <TouchableOpacity
+                      key={e}
+                      testID={`edit-einheit-${e}`}
+                      style={[styles.chip, regelEinheit === e && styles.chipAktiv]}
+                      onPress={() => setRegelEinheit(e)}
+                    >
+                      <Text style={[styles.chipText, regelEinheit === e && styles.chipTextAktiv]}>
+                        {i18n.t(`edit_einheit_${e}`)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+            {regelTyp === 'wochentage' ? (
+              <View style={styles.zeile}>
+                {WOCHENTAG_CHIPS.map((w) => {
+                  const aktiv = regelTage.includes(w.kuerzel);
+                  return (
+                    <TouchableOpacity
+                      key={w.kuerzel}
+                      testID={`edit-wt-${w.kuerzel}`}
+                      style={[styles.chip, aktiv && styles.chipAktiv]}
+                      onPress={() =>
+                        setRegelTage(aktiv ? regelTage.filter((t) => t !== w.kuerzel) : [...regelTage, w.kuerzel])
+                      }
+                    >
+                      <Text style={[styles.chipText, aktiv && styles.chipTextAktiv]}>{w.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : null}
+            {regelTyp === 'monatstag' ? (
+              <TextInput
+                testID="edit-monatstag"
+                style={styles.eingabe}
+                value={regelMonatstag}
+                onChangeText={setRegelMonatstag}
+                keyboardType="numeric"
+                placeholder={i18n.t('edit_tag_im_monat')}
+                placeholderTextColor="#616161"
+              />
+            ) : null}
+            {regelTyp === 'jahrstag' ? (
+              <TextInput
+                testID="edit-jahrstag"
+                style={styles.eingabe}
+                value={regelJahrstag}
+                onChangeText={setRegelJahrstag}
+                placeholder={i18n.t('edit_tag_im_jahr')}
+                placeholderTextColor="#616161"
+              />
+            ) : null}
+            <TextInput
+              testID="edit-enddatum"
+              style={styles.eingabe}
+              value={regelEnddatum}
+              onChangeText={setRegelEnddatum}
+              placeholder={i18n.t('edit_enddatum')}
+              placeholderTextColor="#616161"
+            />
+            <TouchableOpacity testID="edit-regel-hinzu" style={styles.dialogButton} onPress={regelHinzufuegen}>
+              <Text style={styles.dialogButtonText}>{i18n.t('edit_regel_hinzu')}</Text>
+            </TouchableOpacity>
+            {editHinweis ? <Text style={styles.fehlerText} testID="edit-hinweis">{editHinweis}</Text> : null}
+            <View style={styles.dialogButtons}>
+              <TouchableOpacity
+                testID="edit-speichern"
+                style={styles.dialogButton}
+                onPress={editSpeichern}
+              >
+                <Text style={styles.dialogButtonText}>{i18n.t('profil_speichern')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="edit-loeschen"
+                style={styles.dialogButton}
+                onPress={editLoeschen}
+              >
+                <Text style={styles.dialogButtonText}>
+                  {editLoeschBestaetigt ? i18n.t('edit_loesch_frage') : i18n.t('edit_loeschen')}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                testID="edit-abbrechen"
+                style={styles.dialogButton}
+                onPress={() => setEditZiel(null)}
+              >
+                <Text style={styles.dialogButtonText}>{i18n.t('profil_abbrechen')}</Text>
+              </TouchableOpacity>
+            </View>
+          </ScrollView>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -440,6 +778,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     zIndex: 10,
   },
+  dialogScroll: { width: '100%', maxWidth: 420 },
   dialog: {
     backgroundColor: '#1E1E1E',
     borderRadius: 12,
