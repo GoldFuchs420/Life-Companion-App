@@ -77,7 +77,7 @@ export default function WochenansichtScreen({
     return (
       <View style={styles.root}>
         <Text style={styles.titel}>LifeCompanion</Text>
-        <Text style={styles.hinweis}>{hinweis ?? ''}</Text>
+        <Text style={styles.hinweis} testID="woche-hinweis">{hinweis ?? ''}</Text>
       </View>
     );
   }
@@ -85,11 +85,11 @@ export default function WochenansichtScreen({
   return (
     <View style={styles.root}>
       <View style={styles.kopf}>
-        <TouchableOpacity onPress={vorherigeWoche} accessibilityLabel="Vorherige Woche">
+        <TouchableOpacity testID="woche-zurueck" onPress={vorherigeWoche} accessibilityLabel="Vorherige Woche">
           <Text style={styles.pfeil}>{'\u2039'}</Text>
         </TouchableOpacity>
         <Text style={styles.titel}>{modell.ueberschrift}</Text>
-        <TouchableOpacity onPress={naechsteWoche} accessibilityLabel="Naechste Woche">
+        <TouchableOpacity testID="woche-vor" onPress={naechsteWoche} accessibilityLabel="Naechste Woche">
           <Text style={styles.pfeil}>{'\u203a'}</Text>
         </TouchableOpacity>
       </View>

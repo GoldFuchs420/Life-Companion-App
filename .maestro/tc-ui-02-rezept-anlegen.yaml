@@ -1,0 +1,20 @@
+# TC-UI-02 (FA-301/302/305/340): Rezept anlegen lokal - Grunddaten, Pruef-Loop
+# kenntlich (FA-305), Speichern bleibt moeglich. Geraetefall (Maestro).
+appId: de.lifecompanion.app
+---
+- launchApp
+- tapOn:
+    id: "tab-rezepte"
+- tapOn:
+    id: "rezept-titel"
+- inputText: "Pfefferminztee"
+- tapOn:
+    id: "rezept-schritt-titel"
+- inputText: "Wasser kochen"
+- tapOn:
+    id: "rezept-schritt-hinzu"
+- tapOn:
+    id: "rezept-pruefen"
+- assertVisible: "FA-305"
+- tapOn:
+    id: "rezept-speichern"

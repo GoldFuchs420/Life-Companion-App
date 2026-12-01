@@ -1,0 +1,16 @@
+# TC-UI-06 (FA-300/302/324): Kochen - Vorschlagsliste, Portions-/Start-Eingabe,
+# Uebernehmen sichtbar. Geraetefall (Maestro).
+appId: de.lifecompanion.app
+---
+- launchApp
+- tapOn:
+    id: "tab-kochen"
+- assertVisible:
+    id: "kochen-portionen"
+- tapOn:
+    id: "kochen-portionen"
+- inputText: "2"
+- tapOn:
+    id: "kochen-start"
+- assertVisible:
+    id: "kochen-uebernehmen"

@@ -1,0 +1,20 @@
+# TC-UI-11 (FA-500/508): Backend aus / Flugmodus - Suche zeigt den kenntlichen
+# FA-800-Hinweis (app_ohne_backend), die App laeuft vollstaendig weiter.
+# Geraetefall (Maestro); Flugmodus vor dem Start aktivieren.
+appId: de.lifecompanion.app
+---
+- launchApp
+- tapOn:
+    id: "tab-suche"
+- tapOn:
+    id: "suche-art-zutat"
+- tapOn:
+    id: "suche-begriff"
+- inputText: "Hafer"
+- tapOn:
+    id: "suche-starten"
+- assertVisible: "FA-800"
+- tapOn:
+    id: "tab-woche"
+- assertVisible:
+    id: "woche-vor"

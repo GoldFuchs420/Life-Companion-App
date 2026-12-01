@@ -1,0 +1,17 @@
+# TC-UI-04 (FA-360..363): Rezeptbuch - Range-Chips 1/2/4 Wochen + 1 Jahr,
+# Laden, Tagesliste sichtbar. Geraetefall (Maestro).
+appId: de.lifecompanion.app
+---
+- launchApp
+- tapOn:
+    id: "tab-rezeptbuch"
+- tapOn:
+    id: "rezeptbuch-range-7"
+- tapOn:
+    id: "rezeptbuch-range-28"
+- tapOn:
+    id: "rezeptbuch-range-365"
+- tapOn:
+    id: "rezeptbuch-laden"
+- assertVisible:
+    id: "rezeptbuch-von"
