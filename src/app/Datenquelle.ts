@@ -1,0 +1,210 @@
+/**
+ * Datenquelle - Live-Verdrahtung des ersten App-Screens (Bootstrap, FA-851..853):
+ * app.db oeffnen/migrieren/seeden (BUNDLE, ohne node:fs), aktives Profil
+ * verwalten, Profil-DB vorbereiten und den Wochenansicht-Lader bereitstellen.
+ *
+ * Grundsaetze:
+ * - Reine Orchestrierung ueber den DbDriver-Port: im Test NodeDriver, in der
+ *   Laufzeit ExpoDriver (injiziert via oeffneProfilDb) - kein RN-Import.
+ * - Aktiv-Profil liegt in app_settings ('aktiv_profil'); Wechsel ohne
+ *   Datenverlust (Profilwechsel = DB-Wechsel, TC-DBC-06).
+ * - FA-800: Seed-Probleme werden als Hinweis gemeldet (Re-Import), nicht als
+ *   Absturz; unbekanntes/letztes Profil via strukturiertem ProfilFehler.
+ */
+import type { DbDriver } from '../core/db/driver';
+import {
+  applyMigrations,
+  applySeeds,
+  schemaVersionOf,
+  type MigrationStep,
+} from '../core/db/migrate';
+import {
+  MIGRATIONEN_APP_BUNDLE,
+  MIGRATIONEN_PROFILE_BUNDLE,
+  SEED_APP_BUNDLE,
+  SEED_PROFILE_BUNDLE,
+} from '../core/db/bundle';
+import { seedStand } from '../core/db/seedCheck';
+import {
+  ProfilFehler,
+  ProfilVerwaltung,
+  type ProfilEintrag,
+} from '../core/db/ProfilVerwaltung';
+import { ActivityRepository } from '../core/activity/ActivityRepository';
+import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
+
+export const AKTIV_PROFIL_SCHLUESSEL = 'aktiv_profil';
+export const STANDARD_PROFIL_ID = 'p-1';
+export const STANDARD_PROFIL_NAME = 'Standardprofil';
+export const SEED_VERSION = '0001';
+
+export interface DatenquelleOptionen {
+  /** Oeffnet eine Profil-DB beim Pfad (Laufzeit: ExpoDriver/openDatabaseSync). */
+  oeffneProfilDb: (pfad: string) => DbDriver;
+  /** Pfad-Builder fuer neue Profil-Dateien; Default '<id>.db'. */
+  profilDatei?: (id: string) => string;
+  jetzt?: () => Date;
+  /** Test-Regler: false simuliert beschaedigte/fehlernde Seeds (FA-853). */
+  seeden?: boolean;
+}
+
+export interface InitialisierungsErgebnis {
+  aktivesProfil: ProfilEintrag;
+  anzahlProfile: number;
+  /** FA-800-Hinweis (Re-Import) oder null, wenn die Kataloge vollstaendig sind. */
+  seedHinweis: string | null;
+}
+
+export class Datenquelle {
+  private readonly verwaltung: ProfilVerwaltung;
+  private readonly treiber = new Map<string, DbDriver>();
+  private aktivesProfilWert?: ProfilEintrag;
+
+  constructor(
+    private readonly app: DbDriver,
+    private readonly optionen: DatenquelleOptionen,
+  ) {
+    this.verwaltung = new ProfilVerwaltung(app);
+  }
+
+  /** Erstinbetriebnahme/Wiederaufnahme: app.db vorbereiten, aktives Profil laden. */
+  initialisieren(): InitialisierungsErgebnis {
+    this.migriereTreiber(this.app, MIGRATIONEN_APP_BUNDLE);
+    applySeeds(this.app, SEED_APP_BUNDLE, SEED_VERSION);
+
+    let profile = this.verwaltung.profile();
+    if (profile.length === 0) {
+      const pfad = this.optionen.profilDatei?.(STANDARD_PROFIL_ID) ?? `${STANDARD_PROFIL_ID}.db`;
+      this.verwaltung.anlegen(
+        STANDARD_PROFIL_ID,
+        STANDARD_PROFIL_NAME,
+        pfad,
+        (this.optionen.jetzt ?? (() => new Date()))(),
+      );
+      profile = this.verwaltung.profile();
+    }
+
+    const gespeichert = this.app
+      .all<{ wert: string }>('SELECT wert FROM app_settings WHERE schluessel = ?', [
+        AKTIV_PROFIL_SCHLUESSEL,
+      ])[0]?.wert;
+    const aktiv = profile.find((p) => p.id === gespeichert) ?? profile[0]!;
+
+    this.setzeAktiv(aktiv);
+    const seedHinweis = this.bereiteProfilDbVor(aktiv);
+    return { aktivesProfil: aktiv, anzahlProfile: profile.length, seedHinweis };
+  }
+
+  get aktivesProfil(): ProfilEintrag {
+    if (!this.aktivesProfilWert) {
+      throw new ProfilFehler('PROFIL_UNBEKANNT', 'Datenquelle nicht initialisiert (FA-800)');
+    }
+    return this.aktivesProfilWert;
+  }
+
+  profilListe(): ProfilEintrag[] {
+    return this.verwaltung.profile();
+  }
+
+  /** Profilwechsel (TC-DBC-06): Ziel-DB vorbereiten, aktives Profil wechseln+speichern. */
+  wechseln(id: string): ProfilEintrag {
+    const ziel = this.verwaltung.profile().find((p) => p.id === id);
+    if (!ziel) {
+      throw new ProfilFehler('PROFIL_UNBEKANNT', `Profil ${id} ist nicht registriert (FA-800)`);
+    }
+    this.setzeAktiv(ziel);
+    this.bereiteProfilDbVor(ziel);
+    return ziel;
+  }
+
+  /** Neues Profil anlegen (Datei oeffnet der Treiber) und aktiv schalten. */
+  anlegenProfil(name: string): ProfilEintrag {
+    const vorhanden = new Set(this.verwaltung.profile().map((p) => p.id));
+    let nummer = vorhanden.size + 1;
+    while (vorhanden.has(`p-${nummer}`)) nummer++;
+    const id = `p-${nummer}`;
+    const pfad = this.optionen.profilDatei?.(id) ?? `${id}.db`;
+    this.verwaltung.anlegen(id, name, pfad, (this.optionen.jetzt ?? (() => new Date()))());
+    return this.wechseln(id);
+  }
+
+  /** Profil loeschen (ProfilVerwaltung-Regeln, FA-800); aktives Loch -> erstes Rest-Profil. */
+  loeschen(id: string, loescheDatei: (pfad: string) => void): ProfilEintrag {
+    const warAktiv = this.aktivesProfil?.id === id;
+    const entfernt = this.verwaltung.loeschen(id, loescheDatei);
+    const treiber = this.treiber.get(entfernt.db_datei);
+    if (treiber) {
+      treiber.close();
+      this.treiber.delete(entfernt.db_datei);
+    }
+    if (warAktiv) {
+      const rest = this.verwaltung.profile()[0]!;
+      this.setzeAktiv(rest);
+      this.bereiteProfilDbVor(rest);
+    }
+    return entfernt;
+  }
+
+  /** Wochenansicht-Lader fuer das AKTIVE Profil (Screen-Hook speist ihn ein). */
+  wochenansichtLader(): WochenansichtLader {
+    const repo = new ActivityRepository(this.treiberFuer(this.aktivesProfil));
+    return (von, bis, filter) => repo.wochenansicht(von, bis, filter);
+  }
+
+  /** Alle Profil-Treiber schliessen (app.db bleibt offen). */
+  schliessen(): void {
+    for (const treiber of this.treiber.values()) treiber.close();
+    this.treiber.clear();
+  }
+
+  /**
+   * Versionsbewusst migrieren (FA-850, Lerning TC-DBC-02): nur Schritte NEUER
+   * als die gespeicherte schema_version einspielen; ohne db_meta gilt die
+   * Datei als frisch. Seeds sind separat idempotent (INSERT OR IGNORE).
+   */
+  private migriereTreiber(treiber: DbDriver, schritte: MigrationStep[]): void {
+    let aktuelle: string | null = null;
+    try {
+      aktuelle =
+        treiber.all<{ wert: string }>(
+          "SELECT wert FROM db_meta WHERE schluessel = 'schema_version'",
+        )[0]?.wert ?? null;
+    } catch {
+      aktuelle = null; // db_meta existiert noch nicht -> frische Datei
+    }
+    const stand = aktuelle; // const-Kopie: Narrowing gilt auch in der Callback-Closure
+    if (stand === schemaVersionOf(schritte)) return;
+    const abIndex = stand == null ? 0 : schritte.findIndex((s) => s.name.startsWith(stand)) + 1;
+    applyMigrations(treiber, schritte.slice(abIndex));
+  }
+
+  private setzeAktiv(profil: ProfilEintrag): void {
+    this.aktivesProfilWert = profil;
+    this.app.run(
+      'INSERT INTO app_settings (schluessel, wert) VALUES (?, ?) ' +
+        'ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert',
+      [AKTIV_PROFIL_SCHLUESSEL, profil.id],
+    );
+  }
+
+  private treiberFuer(profil: ProfilEintrag): DbDriver {
+    let treiber = this.treiber.get(profil.db_datei);
+    if (!treiber) {
+      treiber = this.optionen.oeffneProfilDb(profil.db_datei);
+      this.treiber.set(profil.db_datei, treiber);
+    }
+    return treiber;
+  }
+
+  /** Migrationen + Seeds je Profil-DB; liefert FA-800-Hinweis bei Seed-Luecken. */
+  private bereiteProfilDbVor(profil: ProfilEintrag): string | null {
+    const treiber = this.treiberFuer(profil);
+    this.migriereTreiber(treiber, MIGRATIONEN_PROFILE_BUNDLE);
+    if (this.optionen.seeden !== false) {
+      applySeeds(treiber, SEED_PROFILE_BUNDLE, SEED_VERSION);
+    }
+    const stand = seedStand(treiber);
+    return stand.vollstaendig ? null : stand.hinweis;
+  }
+}
+

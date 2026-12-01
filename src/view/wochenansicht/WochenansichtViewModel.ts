@@ -95,7 +95,7 @@ export interface WochenansichtModell {
 export type WochenansichtLader = (
   von: string,
   bis: string,
-  filter: WochenansichtFilter,
+  filter?: WochenansichtFilter,
 ) => Wochenansicht;
 
 export class WochenansichtViewModel {
