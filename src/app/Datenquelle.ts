@@ -35,6 +35,7 @@ import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
+import { Statistik } from '../core/statistik/Statistik';
 import {
   alterVonGeburtsdatum,
   altersgruppeVonAlter,
@@ -237,6 +238,14 @@ export class Datenquelle {
   /** Rezeptbuch-Kern (FA-360..363) auf der DB des aktiven Profils. */
   rezeptbuch(): Rezeptbuch {
     return new Rezeptbuch(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Statistik-Kern (FA-600..603) auf der DB des aktiven Profils - neue
+   * Instanz je Aufruf (frische Treiber-Aufloesung, FA-852/FA-800).
+   */
+  statistik(): Statistik {
+    return new Statistik(this.treiberFuer(this.aktivesProfil));
   }
 
   /**

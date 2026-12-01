@@ -21,6 +21,7 @@ import WochenansichtScreen from './src/view/wochenansicht/WochenansichtScreen';
 import KochenScreen from './src/view/kochen/KochenScreen';
 import MangelScreen from './src/view/mangel/MangelScreen';
 import RezeptbuchScreen from './src/view/rezeptbuch/RezeptbuchScreen';
+import StatistikScreen from './src/view/statistik/StatistikScreen';
 import RezeptAnlegenScreen from './src/view/rezept/RezeptAnlegenScreen';
 import SucheScreen from './src/view/suche/SucheScreen';
 import type { BackendClient } from './src/backend/client/BackendClient';
@@ -31,6 +32,7 @@ import { I18n } from './src/core/i18n/I18n';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
 import type { Rezeptbuch } from './src/core/rezeptbuch/Rezeptbuch';
+import type { Statistik } from './src/core/statistik/Statistik';
 import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
@@ -48,12 +50,13 @@ export default function App() {
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
-  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte' | 'suche'>('woche');
+  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte' | 'suche' | 'statistik'>('woche');
   const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
   const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
   const [mangelPrognose, setMangelPrognose] = useState<MangelPrognose | null>(null);
   const [dgeReferenz, setDgeReferenz] = useState<DgeReferenz | null>(null);
   const [rezeptbuch, setRezeptbuch] = useState<Rezeptbuch | null>(null);
+  const [statistik, setStatistik] = useState<Statistik | null>(null);
   const [profilTreiber, setProfilTreiber] = useState<DbDriver | null>(null);
   const [sucheViewModel, setSucheViewModel] = useState<SucheViewModel | null>(null);
   const [appTreiber, setAppTreiber] = useState<DbDriver | null>(null);
@@ -92,6 +95,7 @@ export default function App() {
           setMangelPrognose(neueQuelle.mangelPrognose());
           setDgeReferenz(neueQuelle.dgeReferenz());
           setRezeptbuch(neueQuelle.rezeptbuch());
+          setStatistik(neueQuelle.statistik());
           setProfilTreiber(neueQuelle.profilTreiber());
           // nodejs-mobile-Verdrahtung (FA-500/505/506, P1): Start-Signal des
           // Embedded-Node holen, FA-506-Handshake fahren; jeder Fehler ist
@@ -141,7 +145,7 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte', 'suche', 'statistik'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
@@ -197,6 +201,12 @@ export default function App() {
       ) : screen === 'rezepte' ? (
         profilTreiber ? (
           <RezeptAnlegenScreen db={profilTreiber} vorbelegung={rezeptVorbelegung} i18n={i18n} />
+        ) : (
+          <RezeptbuchHinweis />
+        )
+      ) : screen === 'statistik' ? (
+        statistik && dgeReferenz ? (
+          <StatistikScreen statistik={statistik} referenz={dgeReferenz} i18n={i18n} />
         ) : (
           <RezeptbuchHinweis />
         )
