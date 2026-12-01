@@ -171,6 +171,19 @@ export class Datenquelle {
     return this.wechseln(id);
   }
 
+  /**
+   * FA-100: Profil umbenennen (Daten bleiben unberuehrt, nur der
+   * Anzeigename in der Registry). FA-800: leerer Name bzw. unbekannte
+   * ID -> ProfilFehler; das aktive Profil aktualisiert sich sofort mit.
+   */
+  benenneProfilUm(id: string, neuerName: string): ProfilEintrag {
+    const aktualisiert = this.verwaltung.benennenUm(id, neuerName);
+    if (this.aktivesProfilWert?.id === id) {
+      this.aktivesProfilWert = aktualisiert;
+    }
+    return aktualisiert;
+  }
+
   /** Profil loeschen (ProfilVerwaltung-Regeln, FA-800); aktives Loch -> erstes Rest-Profil. */
   loeschen(id: string, loescheDatei: (pfad: string) => void): ProfilEintrag {
     const warAktiv = this.aktivesProfil?.id === id;

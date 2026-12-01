@@ -39,6 +39,7 @@ import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
+import { AktivitaetAnlegen } from './src/core/aktivitaet/AktivitaetAnlegen';
 
 // Bis die Datenquelle bereit ist: strukturierter Fehler -> FA-800-Hinweis im Screen.
 function nochNichtBereit(): WochenansichtLader {
@@ -146,6 +147,63 @@ export default function App() {
     }
   }
 
+  // FA-100: Umbenennen aendert NUR den Namen in der Registry (ID/DB-Datei/
+  // Daten bleiben unberuehrt); bei Umbenennen des aktiven Profils zieht
+  // der Chip-Text mit. Fehler-Text -> Dialog im Screen bleibt offen (FA-800).
+  function profilUmbenennen(id: string, neuerName: string): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      const aktualisiert = quelle.benenneProfilUm(id, neuerName);
+      setProfilListe(quelle.profilListe());
+      if (aktualisiert.id === aktivesProfil?.id) {
+        setAktivesProfil(aktualisiert);
+      }
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // FA-105: Loeschen passiert erst NACH Bestaetigungsdialog im Screen.
+  // Loescht die Datei, faengt das aktive Loch mit dem ersten Rest-Profil
+  // auf und erzeugt alle Lader neu (wie profilWechseln).
+  function profilLoeschen(id: string): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      const basis = FileSystem.documentDirectory ?? '';
+      quelle.loeschen(id, (pfad) => {
+        FileSystem.deleteAsync(basis + pfad, { idempotent: true }).catch(() => undefined);
+      });
+      setProfilListe(quelle.profilListe());
+      setAktivesProfil(quelle.aktivesProfil);
+      setLader(() => quelle.wochenansichtLader());
+      setKategorieLader(() => quelle.kategorieLader());
+      setDgeReferenz(quelle.dgeReferenz());
+      setProfilTreiber(quelle.profilTreiber());
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
+  // FA-205: einfache Einzel-Aktivitaet aus der angetippten Tageszelle.
+  // Validierung im Kern (AktivitaetAnlegen); nach Erfolg frisch nachladen.
+  function aktivitaetErstellen(entwurf: {
+    titel: string;
+    start: string;
+    ende: string;
+    kategorie_id: number;
+  }): string | null {
+    if (!quelle) return 'Datenquelle nicht bereit (FA-800)';
+    try {
+      new AktivitaetAnlegen(quelle.profilTreiber()).anlegen(entwurf);
+      setLader(() => quelle.wochenansichtLader());
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  }
+
   return (
     <>
       <View style={styles.kopf}>
@@ -167,6 +225,9 @@ export default function App() {
           profilListe={profilListe.length > 0 ? profilListe : undefined}
           aktivesProfil={aktivesProfil ?? undefined}
           profilWechseln={quelle ? profilWechseln : undefined}
+          profilUmbenennen={quelle ? profilUmbenennen : undefined}
+          profilLoeschen={quelle ? profilLoeschen : undefined}
+          aktivitaetErstellen={quelle ? aktivitaetErstellen : undefined}
         />
       ) : screen === 'kochen' ? (
         kochenPlanung ? (
