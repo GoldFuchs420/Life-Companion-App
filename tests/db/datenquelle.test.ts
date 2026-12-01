@@ -132,4 +132,33 @@ describe('Datenquelle (Live-Verdrahtung des ersten Screens)', () => {
     app.close();
     quelle.schliessen();
   });
+  it('Wochenansicht- und Kategorie-Lader folgen dem aktiven Profil (FA-852, FA-800-Sicherheit)', () => {
+    const { quelle, dir } = neueQuelle();
+    quelle.initialisieren();
+
+    // Lader VOR dem Wechsel erzeugen: sie muessen nach dem Wechsel die neue
+    // Profil-DB lesen, nicht still die alte (veralteter Treiber = FA-800-Risiko).
+    const lader = quelle.wochenansichtLader();
+    const katLader = quelle.kategorieLader();
+
+    const zweit = quelle.anlegenProfil('Zweitprofil'); // wechselt zu p-2 und oeffnet die DB
+    expect(zweit.id).toBe('p-2');
+
+    // Aktivitaet in der Zweitprofil-DB einfuegen (zweite Verbindung).
+    const p2 = new NodeDriver(path.join(dir, 'p-2.db'));
+    p2.run(
+      'INSERT INTO activity (id, titel, typ, kategorie_id, prioritaet, start, ende) ' +
+        "VALUES ('p2-lauf', 'Zweitprofil-Lauf', 'normal', 1, 'verfuegbar', '2026-03-02T08:00', '2026-03-02T09:00')",
+    );
+    p2.close();
+
+    // Der VOR dem Wechsel erzeugte Lader liest jetzt die Zweitprofil-DB.
+    const ansicht = lader('2026-03-02', '2026-03-08');
+    expect(ansicht.instanzen.map((i) => i.aktivitaet_id)).toEqual(['p2-lauf']);
+    expect(katLader()).toHaveLength(7); // Seeds des Zweitprofils
+
+    // Wechsel zurueck: derselbe Lader liest wieder p-1 (ohne die Test-Aktivitaet).
+    quelle.wechseln('p-1');
+    expect(lader('2026-03-02', '2026-03-08').instanzen).toHaveLength(0);
+  });
 });
