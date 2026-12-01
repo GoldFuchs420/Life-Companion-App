@@ -14,6 +14,7 @@ import { ExpoDriver } from './src/core/db/expoDriver';
 import { Datenquelle } from './src/app/Datenquelle';
 import WochenansichtScreen from './src/view/wochenansicht/WochenansichtScreen';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
+import type { KategorieZeile } from './src/core/dao/KategorieDao';
 
 // Bis die Datenquelle bereit ist: strukturierter Fehler -> FA-800-Hinweis im Screen.
 function nochNichtBereit(): WochenansichtLader {
@@ -25,6 +26,7 @@ function nochNichtBereit(): WochenansichtLader {
 export default function App() {
   // null = Initialisierung laeuft; der Screen bekommt dann einen FA-800-Hinweis-Lader.
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
+  const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
 
   useEffect(() => {
     let abgebrochen = false;
@@ -41,7 +43,11 @@ export default function App() {
           console.warn(ergebnis.seedHinweis); // FA-800: Hinweis, kein Absturz
         }
         const echteLader = quelle.wochenansichtLader();
-        if (!abgebrochen) setLader(() => echteLader);
+        const echteKategorien = quelle.kategorieLader();
+        if (!abgebrochen) {
+          setLader(() => echteLader);
+          setKategorieLader(() => echteKategorien);
+        }
       } catch (e) {
         // FA-800: App bleibt im Hinweis-Betrieb (Wochenansicht zeigt den Text).
         console.warn('Datenquelle nicht bereit:', e instanceof Error ? e.message : String(e));
@@ -54,7 +60,7 @@ export default function App() {
 
   return (
     <>
-      <WochenansichtScreen lader={lader ?? nochNichtBereit()} />
+      <WochenansichtScreen lader={lader ?? nochNichtBereit()} kategorieLader={kategorieLader ?? undefined} />
       <StatusBar style="auto" />
     </>
   );

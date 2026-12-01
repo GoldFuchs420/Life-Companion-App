@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 27):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 28):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Datenquelle-Durchlauf (Rev. 27, 157 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-Kategorie-Filter-Durchlauf (Rev. 28, 159 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -343,6 +343,7 @@ Automatisierte Abdeckung nach dem M3-Datenquelle-Durchlauf (Rev. 27, 157 Tests i
 | Bootstrap-E2: Migrations-/Seed-Bundle | `tests/db/bundle.test.ts` (`src/core/db/bundle.ts`, erzeugt von `tools/erzeugeBundle.mjs`) | umgesetzt: Parität Bundle ↔ migrations/seed (FA-850..853), frische Datei vollständig (schema_version 0002, seedStand vollständig, provider_consent NULL); die RN-Laufzeit migriert/seeded ohne node:fs |
 | Bootstrap-E2: Startübergabe (FA-500/505/507) | `tests/backend/bootstrapUebergabe.test.ts` (`BootstrapUebergabe`) | umgesetzt: E2-Payload aus app.db – Voll-Spiegel der Provider mit app_settings-Overrides (P5), nur erteilte Einwilligungen gesendet (provider_consent, FA-507), Round-Trip über echten Server (accepted, effectiveConsents, E3-Spiegel), FA-800-BootstrapFehler mit Fallback `app_ohne_backend` |
 | Datenquelle (Live-Verdrahtung, Profil-Wechsel) | `tests/db/datenquelle.test.ts` (`src/app/Datenquelle.ts`) | umgesetzt: Erstinbetriebnahme über das Bundle (Standardprofil `p-1`), `aktiv_profil` in app_settings inkl. Neustart, Profil-Wechsel isoliert (TC-DBC-06), Anlegen/Löschen mit FA-800-Regeln (`LETZTES_PROFIL`/`PROFIL_UNBEKANNT`, Löschung des aktiven Profils fängt auf Rest-Profil ab), FA-853-Seed-Hinweis mit Weiterbetrieb, versionsbewusste Migrationen (FA-850) |
+| FA-214 Filter-Chips (Wochenansicht-UI) | `tests/db/kategorieFilter.test.ts` (`src/core/dao/KategorieDao`, `src/app/Datenquelle.kategorieLader`, `WochenansichtScreen`) | umgesetzt: 7 Seed-Kategorien in Anzeige-Reihenfolge über `kategorieLader()` (frisch je Aufruf), Chip-Flow durch die MVVM-Kette – Auswahl einer Kategorie setzt `gefiltert = true` auf deren Instanzen (Ausgrauen statt Entfernen), Tages- und Wochensummen bleiben vollständig, 'Alle' setzt den Filter zurück; FA-800: Kategorie-Lader-Fehler -> leere Chip-Leiste statt Absturz; Maestro-Flows bleiben Geräte-Fälle |
 | TC-PRF, TC-UI (Rest) | – | offen (M3+/Gerät) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).

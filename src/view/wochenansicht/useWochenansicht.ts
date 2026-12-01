@@ -25,6 +25,8 @@ export function useWochenansicht(
   vorherigeWoche: () => void;
   naechsteWoche: () => void;
   setzeKategorieFilter: (kategorieId?: number) => void;
+  /** FA-214: aktuell ausgewaehlte Filter-Kategorie (undefined = 'Alle'). */
+  aktiveKategorieId?: number;
 } {
   const viewModel = useMemo(() => new WochenansichtViewModel(lader, i18n), [lader, i18n]);
   const [fokus, setFokus] = useState(startFokus);
@@ -53,5 +55,6 @@ export function useWochenansicht(
     vorherigeWoche,
     naechsteWoche,
     setzeKategorieFilter,
+    aktiveKategorieId: filter.kategorie_id,
   };
 }

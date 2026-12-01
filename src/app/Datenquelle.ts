@@ -31,6 +31,7 @@ import {
   type ProfilEintrag,
 } from '../core/db/ProfilVerwaltung';
 import { ActivityRepository } from '../core/activity/ActivityRepository';
+import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
 
 export const AKTIV_PROFIL_SCHLUESSEL = 'aktiv_profil';
@@ -149,6 +150,16 @@ export class Datenquelle {
   wochenansichtLader(): WochenansichtLader {
     const repo = new ActivityRepository(this.treiberFuer(this.aktivesProfil));
     return (von, bis, filter) => repo.wochenansicht(von, bis, filter);
+  }
+
+  /**
+   * Kategorie-Lader fuer die Filter-Chips (FA-214): liest bei JEDEM Aufruf
+   * frisch aus der DB des aktiven Profils (Profilwechsel sichtbar, keine
+   * veraltete Kopie im Cache).
+   */
+  kategorieLader(): () => KategorieZeile[] {
+    const treiber = this.treiberFuer(this.aktivesProfil);
+    return () => new KategorieDao(treiber).liste();
   }
 
   /** Alle Profil-Treiber schliessen (app.db bleibt offen). */
