@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 37):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 38):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem E7-Rezept-Suche-Durchlauf (Rev. 37, 207 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem Altersgruppen-Durchlauf (Rev. 38, 211 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -351,6 +351,7 @@ Automatisierte Abdeckung nach dem E7-Rezept-Suche-Durchlauf (Rev. 37, 207 Tests 
 | FA-501..507 (Suchprovider-UI + Provider-Draft-Commit) | `tests/db/sucheCommit.test.ts` (`src/core/suche/SucheCommit`, `src/view/suche/`: SucheViewModel, useSuche, SucheScreen; `Datenquelle.suche()`/`appTreiber()`) | umgesetzt: Einwilligung pro Provider in `provider_consent` – setzen/lesen/widerrufen, einmalig, ViewModel-Toggle spiegelt die DB (FA-507), Suche über BackendClient E6 mit URL-Encoding und results-Extraktion, BackendFehler strukturiert durchgereicht (FA-505/506), Begriff < 2 Zeichen lokal abgefangen, Commit durch den Nutzer (FA-503): Draft → Zutat mit nur angegebenen Nährwerten (µg-normiert 1:1, quelle = providerId), DRAFT_UNGUELTIG bei Rezept-Treffern/fehlendem nutrients-Array, FA-800-Mapping ohne Backend (app_ohne_backend) und bei CONSENT_REQUIRED/REVOKED |
 | FA-362-Finish (Mangel-Vorschlaege im Rezeptbuch) | `tests/db/rezeptbuchVorschlaege.test.ts` (`RezeptbuchViewModel` mit optionaler `MangelPrognose`, `useRezeptbuch`, `RezeptbuchScreen`) | umgesetzt: Schliessungs-Vorschlaege zum geladenen Zeitraum (Reihenfolge vorrätig → lokal → extern), Tap übernimmt für GENAU diesen Tag (essen_zutat, Start <Tag>T12:00, 100 g/ml) und der Eintrag erscheint sofort im Rezeptbuch, externer Kandidat → FA-800-Hinweis (FA-507) statt Absturz, ohne MangelPrognose/Referenz keine Vorschläge und kein Fehler |
 | E7-Rezept-Suche (FA-501..505/302/305/329) | `tests/db/rezeptSuche.test.ts` (`src/core/suche/RezeptSuche`, `SucheViewModel`/`useSuche`/`SucheScreen`, Vorbelegung in `useRezeptAnlegen`) | umgesetzt: E7-Suche `/api/v1/search/recipes` mit URL-Encoding und results-Filter auf `kind === 'recipe'`, Begriff-/Backend-Regeln (BEGRIFF_KURZ, KEIN_BACKEND), Draft-Mapping inkl. Einheiten-Uebersetzung ('Tasse' → 'tasse_250', 'Stueck' → 'stueck', unbekannt → 'g'), lokale Aufloesung per Name (case-insensitiv), offene Zeilen kenntlich mit FA-305-Hinweis, FA-302-Hinweis bei Provider-Portionen > 1 (keine stille Skalierung), providerKcal nur als Hinweis und nie als kcal-Soll (FA-329), unbekannter Typ → 'sonstiges', leerer Name → DRAFT_UNGUELTIG; Uebergabe in die Rezept-Anlegen-Maske als Vorbelegung (Suchart-Chips Zutaten/Rezepte, FA-800-Hinweise) |
+| FA-601 Altersgruppen-Ableitung (dgeReferenz) | `tests/db/dgeAlter.test.ts` (`src/app/Datenquelle.dgeReferenz`, `alterVonGeburtsdatum`/`altersgruppeVonAlter` aus `DgeComparator`) | umgesetzt: Altersgruppe wird aus dem Profil-Geburtsdatum abgeleitet (25-51/15-19/65+ je Alter, geschlecht folgt der Profil-Zeile), ohne Profil-Zeile gilt der dokumentierte Anzeige-Default '25-51' (Seed-Gruppe), unlesbares Datum faellt kenntlich auf den Default zurueck statt zu crashen (FA-800), Profilwechsel zieht die Referenz sofort nach (FA-852); fehlende Referenzzeilen anderer Gruppen bleiben kenntliche FA-800-Hinweise (TC-DGE-02) |
 | TC-PRF, TC-UI (Rest) | – | offen (M3+/Gerät) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).

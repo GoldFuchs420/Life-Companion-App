@@ -118,6 +118,9 @@ export default function App() {
       setLader(() => quelle.wochenansichtLader());
       setKategorieLader(() => quelle.kategorieLader());
       setProfilListe(quelle.profilListe());
+      // FA-601/FA-852: die DGE-Referenz ist profilbezogen (Altersgruppe aus
+      // dem Geburtsdatum) und muss beim Wechsel mitziehen.
+      setDgeReferenz(quelle.dgeReferenz());
     } catch (e) {
       // FA-800: Unbekannte Profil-ID -> Hinweis statt Absturz (Chip bleibt aktiv).
       console.warn('Profilwechsel nicht moeglich:', e instanceof Error ? e.message : String(e));

@@ -35,7 +35,11 @@ import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
-import type { DgeReferenz } from '../core/nutrition/DgeComparator';
+import {
+  alterVonGeburtsdatum,
+  altersgruppeVonAlter,
+  type DgeReferenz,
+} from '../core/nutrition/DgeComparator';
 import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
 import { SucheViewModel } from '../view/suche/SucheViewModel';
 import type { BackendClient } from '../backend/client/BackendClient';
@@ -215,18 +219,24 @@ export class Datenquelle {
   }
 
   /**
-   * DGE-Referenz des aktiven Profils (FA-601/FA-852): Geschlecht aus der
-   * Profil-DB; die Altersgruppe folgt spaeter aus dem Geburtsdatum - bis
-   * dahin gilt die Seed-Gruppe '25-51' (dokumentierter Anzeige-Default,
-   * fehlende Referenzzeilen werden im Screen als FA-800-Hinweis gezeigt).
+   * DGE-Referenz des aktiven Profils (FA-601/FA-852): Geschlecht und
+   * Geburtsdatum kommen aus der Profil-DB, die Altersgruppe wird daraus
+   * abgeleitet (alterVonGeburtsdatum -> altersgruppeVonAlter). Ohne
+   * Profil-Zeile bzw. mit unlesbarem Datum gilt weiter die Seed-Gruppe
+   * '25-51' als dokumentierter Anzeige-Default (Profil-Settings mit
+   * Geburtsdatum folgen; fehlende Referenzzeilen anderer Gruppen bleiben
+   * kenntliche FA-800-Hinweise im Screen, TC-DGE-02 - kein stiller
+   * Fallback innerhalb der Referenz-Ermittlung).
    */
   dgeReferenz(): DgeReferenz {
-    const zeile = this.treiberFuer(this.aktivesProfil).all<{ geschlecht: string }>(
-      'SELECT geschlecht FROM profile LIMIT 1',
-    )[0];
+    const zeile = this.treiberFuer(this.aktivesProfil).all<{
+      geburtsdatum: string;
+      geschlecht: string;
+    }>('SELECT geburtsdatum, geschlecht FROM profile LIMIT 1')[0];
     const geschlecht =
       zeile?.geschlecht === 'maennlich' || zeile?.geschlecht === 'weiblich' ? zeile.geschlecht : 'divers';
-    return { altersgruppe: '25-51', geschlecht };
+    const alter = zeile?.geburtsdatum ? alterVonGeburtsdatum(zeile.geburtsdatum) : -1;
+    return { altersgruppe: alter >= 0 ? altersgruppeVonAlter(alter) : '25-51', geschlecht };
   }
 
   /** ID der Kochen/Rezepte-Kategorie (FA-210); null falls sie fehlt (FA-800-Hinweis im Screen). */
