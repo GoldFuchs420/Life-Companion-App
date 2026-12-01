@@ -6,8 +6,15 @@
  * staendige Tage/Fehlwerte erscheinen als kenntliche Hinweise. FA-800:
  * Fehler als Hinweistext statt Absturz. Design dunkel wie Rezeptbuch/Kochen.
  */
-import { useMemo } from 'react';
-import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import {
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { Statistik } from '../../core/statistik/Statistik';
 import type { DgeReferenz } from '../../core/nutrition/DgeComparator';
@@ -17,6 +24,7 @@ import {
   ringSegmente,
 } from '../../core/statistik/DiagrammDaten';
 import { I18n } from '../../core/i18n/I18n';
+import type { KategorieZeile } from '../../core/dao/KategorieDao';
 import { useStatistik, RANGEN } from './useStatistik';
 import { useZeitraumVergleich } from './useZeitraumVergleich';
 import type { VergleichZeile } from '../../core/statistik/ZeitraumVergleich';
@@ -42,16 +50,27 @@ export default function StatistikScreen({
   statistik,
   referenz,
   i18n = new I18n(),
+  kategorieLader,
 }: {
   statistik: Statistik;
   referenz: DgeReferenz;
   i18n?: I18n;
+  /** FA-612: Kategorie-Chips (dieselbe Logik wie FA-214 in der Wochenansicht). */
+  kategorieLader?: () => KategorieZeile[];
 }) {
-  const { vonText, setVonText, tage, setTage, ergebnis, laden, viewModel } = useStatistik(
-    statistik,
-    referenz,
-    i18n,
-  );
+  const { vonText, setVonText, tage, setTage, kategorieId, setKategorieId, ergebnis, laden, viewModel } =
+    useStatistik(statistik, referenz, i18n);
+  const [kategorien, setKategorien] = useState<KategorieZeile[] | null>(null);
+
+  useEffect(() => {
+    if (kategorieLader) {
+      try {
+        setKategorien(kategorieLader());
+      } catch {
+        setKategorien(null);
+      }
+    }
+  }, [kategorieLader]);
   const v = useZeitraumVergleich(viewModel, vonText, tage, referenz, i18n);
   const vErgebnis = v.ergebnis;
   const vVergleich = vErgebnis?.vergleich ?? null;
@@ -95,6 +114,34 @@ export default function StatistikScreen({
           <Text style={styles.knopfText}>{i18n.t('statistik_laden')}</Text>
         </TouchableOpacity>
       </View>
+
+      {kategorien != null && kategorien.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsLeiste}>
+          <TouchableOpacity
+            testID="filter-chip-alle"
+            style={[styles.chip, kategorieId == null && styles.chipAktiv]}
+            onPress={() => setKategorieId(null)}
+          >
+            <Text style={[styles.chipText, kategorieId == null && styles.chipTextAktiv]}>
+              {i18n.t('filter_alle')}
+            </Text>
+          </TouchableOpacity>
+          {kategorien.map((k) => {
+            const aktiv = kategorieId === k.id;
+            return (
+              <TouchableOpacity
+                key={k.id}
+                testID={`filter-chip-${k.id}`}
+                style={[styles.chip, aktiv && styles.chipAktiv]}
+                onPress={() => setKategorieId(aktiv ? null : k.id)}
+              >
+                <View style={[styles.chipDot, { backgroundColor: k.farbe }]} />
+                <Text style={[styles.chipText, aktiv && styles.chipTextAktiv]}>{k.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : null}
 
       {ergebnis?.hinweis ? (
         <Text style={styles.hinweis} testID="statistik-hinweis">
@@ -159,12 +206,22 @@ export default function StatistikScreen({
                 </Text>
               </View>
             ) : null}
-            {ring.segmente.map((s, i) => (
-              <View key={`${s.label}-${i}`} style={styles.legendeZeile} testID={`diagramm-legende-${i}`}>
-                <View style={[styles.legendeDot, { backgroundColor: s.farbe }]} />
-                <Text style={styles.zeilenWert}>{s.tooltip}</Text>
-              </View>
-            ))}
+            {ring.segmente.map((s, i) => {
+              // FA-612/FA-214: gefilterte Kategorie ausgegraut, Summen bleiben vollstaendig
+              const kat = r.kategorien.find((x) => x.name === s.label);
+              const gefiltert = kat != null && r.gefilterteKategorieId === kat.kategorie_id;
+              return (
+                <View
+                  key={`${s.label}-${i}`}
+                  style={[styles.legendeZeile, gefiltert && styles.gefiltert]}
+                  testID={`diagramm-legende-${i}`}
+                >
+                  <View style={[styles.legendeDot, { backgroundColor: s.farbe }]} />
+                  <Text style={styles.zeilenWert}>{s.tooltip}</Text>
+                  {gefiltert ? <Text style={styles.filterHinweis}>{i18n.t('filter_gefiltert')}</Text> : null}
+                </View>
+              );
+            })}
             {r.kategorien.length === 0 && r.dge.zeilen.length === 0 ? (
               <Text style={styles.hinweis}>{i18n.t('statistik_leer')}</Text>
             ) : null}
@@ -289,4 +346,8 @@ const styles = StyleSheet.create({
   legendeDot: { width: 10, height: 10, borderRadius: 5 },
   vergleichBox: { marginTop: 8 },
   vergleichZeile: { color: '#E0E0E0', paddingVertical: 2 },
+  chipsLeiste: { marginTop: 8 },
+  chipDot: { width: 10, height: 10, borderRadius: 5 },
+  gefiltert: { opacity: 0.4 },
+  filterHinweis: { color: '#FFB74D', fontSize: 12, marginLeft: 8 },
 });

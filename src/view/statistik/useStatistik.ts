@@ -29,6 +29,7 @@ export function useStatistik(
   const viewModel = useMemo(() => new StatistikViewModel(statistik, i18n), [statistik, i18n]);
   const [vonText, setVonText] = useState(heuteIso());
   const [tage, setTage] = useState<number>(7);
+  const [kategorieId, setKategorieId] = useState<number | null>(null);
   const [geladen, setGeladen] = useState<{ von: string; bis: string; nr: number } | null>(null);
 
   const laden = useCallback((): void => {
@@ -38,14 +39,21 @@ export function useStatistik(
 
   const ergebnis = useMemo((): StatistikLadeErgebnis | null => {
     if (!geladen || !referenz) return null;
-    return viewModel.lade(geladen.von, geladen.bis, referenz);
-  }, [viewModel, geladen, referenz]);
+    return viewModel.lade(
+      geladen.von,
+      geladen.bis,
+      referenz,
+      kategorieId != null ? { kategorie_id: kategorieId } : {},
+    );
+  }, [viewModel, geladen, referenz, kategorieId]);
 
   return {
     vonText,
     setVonText,
     tage,
     setTage,
+    kategorieId,
+    setKategorieId,
     ergebnis,
     laden,
     viewModel,

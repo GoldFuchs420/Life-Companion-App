@@ -321,7 +321,12 @@ export default function App() {
         )
       ) : screen === 'statistik' ? (
         statistik && dgeReferenz ? (
-          <StatistikScreen statistik={statistik} referenz={dgeReferenz} i18n={i18n} />
+          <StatistikScreen
+            statistik={statistik}
+            referenz={dgeReferenz}
+            i18n={i18n}
+            kategorieLader={kategorieLader ?? undefined}
+          />
         ) : (
           <RezeptbuchHinweis />
         )
