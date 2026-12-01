@@ -1,0 +1,14 @@
+# TC-UI-01 (FA-852/851/101): Erstnutzung - Seed vorhanden (Wochenansicht laedt),
+# Profil-Chips sichtbar, Tab-Navigation. Geraetefall (Maestro).
+appId: de.lifecompanion.app
+---
+- launchApp
+- assertVisible: "LifeCompanion"
+- assertVisible:
+    id: "profil-chip-p-1"
+- tapOn:
+    id: "tab-kochen"
+- tapOn:
+    id: "tab-woche"
+- assertVisible:
+    id: "woche-vor"

@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 39):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 40):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem nodejs-mobile-Verdrahtungs-Durchlauf (Rev. 39, 218 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem Maestro-Vorbereitungs-Durchlauf (Rev. 40, 222 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -353,6 +353,7 @@ Automatisierte Abdeckung nach dem nodejs-mobile-Verdrahtungs-Durchlauf (Rev. 39,
 | E7-Rezept-Suche (FA-501..505/302/305/329) | `tests/db/rezeptSuche.test.ts` (`src/core/suche/RezeptSuche`, `SucheViewModel`/`useSuche`/`SucheScreen`, Vorbelegung in `useRezeptAnlegen`) | umgesetzt: E7-Suche `/api/v1/search/recipes` mit URL-Encoding und results-Filter auf `kind === 'recipe'`, Begriff-/Backend-Regeln (BEGRIFF_KURZ, KEIN_BACKEND), Draft-Mapping inkl. Einheiten-Uebersetzung ('Tasse' → 'tasse_250', 'Stueck' → 'stueck', unbekannt → 'g'), lokale Aufloesung per Name (case-insensitiv), offene Zeilen kenntlich mit FA-305-Hinweis, FA-302-Hinweis bei Provider-Portionen > 1 (keine stille Skalierung), providerKcal nur als Hinweis und nie als kcal-Soll (FA-329), unbekannter Typ → 'sonstiges', leerer Name → DRAFT_UNGUELTIG; Uebergabe in die Rezept-Anlegen-Maske als Vorbelegung (Suchart-Chips Zutaten/Rezepte, FA-800-Hinweise) |
 | FA-601 Altersgruppen-Ableitung (dgeReferenz) | `tests/db/dgeAlter.test.ts` (`src/app/Datenquelle.dgeReferenz`, `alterVonGeburtsdatum`/`altersgruppeVonAlter` aus `DgeComparator`) | umgesetzt: Altersgruppe wird aus dem Profil-Geburtsdatum abgeleitet (25-51/15-19/65+ je Alter, geschlecht folgt der Profil-Zeile), ohne Profil-Zeile gilt der dokumentierte Anzeige-Default '25-51' (Seed-Gruppe), unlesbares Datum faellt kenntlich auf den Default zurueck statt zu crashen (FA-800), Profilwechsel zieht die Referenz sofort nach (FA-852); fehlende Referenzzeilen anderer Gruppen bleiben kenntliche FA-800-Hinweise (TC-DGE-02) |
 | nodejs-mobile-Verdrahtung (TC-VW 01–07) | `tests/backend/verdrahtung.test.ts` (`src/backend/start/EmbeddedEinstieg`, `src/app/BackendVerdrahtung`, `App.tsx`) | umgesetzt: EmbeddedEinstieg startet BackendStartProzess im Embedded-Node (127.0.0.1, freier Port, idempotent P9, Port-Meldung an die RN-Seite über den Messager des nativen Glue – optionale Runtime-Abhängigkeit, FA-800-sicher); BackendVerdrahtung (RN-Seite, bewusst OHNE Fastify-Importe) validiert das Start-Signal (ausschliesslich 127.0.0.1 mit gueltigem Port, P1), faehrt den FA-506-Handshake und faellt bei fehlendem/ungueltigem Signal, Quellen-Fehler oder Handshake-Scheitern kenntlich auf app_ohne_backend zurueck (FA-800); App.tsx ersetzt den Platzhalter-Port durch die echte Verdrahtung (Client-State, SucheViewModel/SucheScreen bekommen den Client oder null) |
+| Maestro-Flows (TC-UI-01/02/04/06/09/11, Vorbereitung) | `tests/ui/maestroFlows.test.ts` + `.maestro/tc-ui-*.yaml` (`npm run test:maestro`, Geräte-CLI) | Vorbereitung umgesetzt: sechs statisch validierte Flows (appId aus app.json, Start mit launchApp, alle referenzierten testIDs existieren – statisch oder als Template-Praefix) für Erstnutzung/Profil-Chips, Rezept-Anlegen (FA-305-Assert), Rezeptbuch-Ranges, Kochen, Wochenansicht (KW-Navigation woche-zurueck/woche-vor + filter-chip-alle) und Backend-aus/Flugmodus (FA-800-Assert im Suche-Screen); die Geraetelaeufe selbst bleiben Abnahme-Faelle (Maestro-CLI) |
 | TC-PRF, TC-UI (Rest) | – | offen (M3+/Gerät) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).

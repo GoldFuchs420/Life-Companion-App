@@ -1,0 +1,15 @@
+# TC-UI-09 (FA-202/204/214): Wochenansicht - KW-Navigation zurueck/vor,
+# Kategorie-Filter-Chips (Alle/Ausgrauen statt Entfernen). Geraetefall (Maestro).
+appId: de.lifecompanion.app
+---
+- launchApp
+- assertVisible:
+    id: "woche-vor"
+- tapOn:
+    id: "woche-vor"
+- tapOn:
+    id: "woche-zurueck"
+- tapOn:
+    id: "filter-chip-alle"
+- assertVisible:
+    id: "woche-zurueck"
