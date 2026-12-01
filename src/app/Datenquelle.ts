@@ -33,6 +33,8 @@ import {
 import { ActivityRepository } from '../core/activity/ActivityRepository';
 import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import { KochenPlanung } from '../core/kochen/KochenPlanung';
+import { MangelPrognose } from '../core/nutrition/MangelPrognose';
+import type { DgeReferenz } from '../core/nutrition/DgeComparator';
 import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
 
 export const AKTIV_PROFIL_SCHLUESSEL = 'aktiv_profil';
@@ -170,6 +172,29 @@ export class Datenquelle {
   /** Kochen-Planung (FA-300) auf der DB des aktiven Profils. */
   kochenPlanung(): KochenPlanung {
     return new KochenPlanung(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Mangel-Prognose (FA-613/614) auf der DB des aktiven Profils - neue
+   * Instanz je Aufruf (frische Treiber-Aufloesung wie kochenPlanung).
+   */
+  mangelPrognose(): MangelPrognose {
+    return new MangelPrognose(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * DGE-Referenz des aktiven Profils (FA-601/FA-852): Geschlecht aus der
+   * Profil-DB; die Altersgruppe folgt spaeter aus dem Geburtsdatum - bis
+   * dahin gilt die Seed-Gruppe '25-51' (dokumentierter Anzeige-Default,
+   * fehlende Referenzzeilen werden im Screen als FA-800-Hinweis gezeigt).
+   */
+  dgeReferenz(): DgeReferenz {
+    const zeile = this.treiberFuer(this.aktivesProfil).all<{ geschlecht: string }>(
+      'SELECT geschlecht FROM profile LIMIT 1',
+    )[0];
+    const geschlecht =
+      zeile?.geschlecht === 'maennlich' || zeile?.geschlecht === 'weiblich' ? zeile.geschlecht : 'divers';
+    return { altersgruppe: '25-51', geschlecht };
   }
 
   /** ID der Kochen/Rezepte-Kategorie (FA-210); null falls sie fehlt (FA-800-Hinweis im Screen). */

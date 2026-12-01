@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 31):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 32):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Kochen-Flow-Durchlauf (Rev. 31, 171 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem TC-FEH-05-Durchlauf (Rev. 32, 177 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -332,7 +332,7 @@ Automatisierte Abdeckung nach dem M3-Kochen-Flow-Durchlauf (Rev. 31, 171 Tests i
 | TC-KAL (01–05) | `tests/db/calendarSync.test.ts` | umgesetzt (Fake-Kalender über den SystemCalendarPort; LWW-Semantik siehe Anhang C, T-8 des Lastenhefts) |
 | TC-API (01–12, Kern) | `tests/backend/proxy.test.ts` (Fastify `inject`, FakeAdapter statt Netz) | Kern umgesetzt: Loopback-Bind (01), Handshake ok/Block nach falscher Major (02/03), deaktivierter Provider (04), CONSENT_REQUIRED/REVOKED ohne Adapter-Abruf (05/06), Cache-Offline-Pfad (07), kein Hintergrund-Verkehr (08), PARSE_FAILED/NOT_FOUND-Barcode (09), Draft-Vorbefüllung E6/E7 (10/12), Anfrage-Protokoll (11); echte Provider-Fixtures folgen in TC-PRV |
 | TC-PRV (01–06) | `tests/backend/providers.test.ts` (Fixtures + Golden-Drafts pro Provider, kein Netz FA-854/855) | umgesetzt: Golden-Drafts OFF/USDA/fddb/naehrwertrechner/rewe (01), PARSE_FAILED bei unlesbaren Seiten (02), Attributions-/Quellpflicht (03), Standard-Registry + USDA ohne Key (04), Barcode Treffer/Fehlbelegung (05), Host-Whitelist + HTTP-Fehler strukturiert (06) |
-| TC-FEH (01–04, 06) | `tests/db/mangelPrognose.test.ts` (`MangelPrognose`, FA-613/614) | umgesetzt: Standard-Fenster 14 Tage (01), Fenster-Grenzen 1–365 mit Hinweis statt Absturz (02), Bedarf × Fenster − geplante Zufuhr inkl. Serien-Instanzen (03), Vorschlagsreihenfolge vorrätig → lokal → extern (04), Lücken-Tage gekennzeichnet / unvollständig ≠ 0 (06); TC-FEH-05 (Tap-Übernahme) folgt mit der UI-Schicht |
+| TC-FEH (01–06) | `tests/db/mangelPrognose.test.ts` + `tests/db/mangelUebernahme.test.ts` (`MangelPrognose`, `MangelViewModel`, FA-613/614/FA-362) | umgesetzt: Standard-Fenster 14 Tage (01), Fenster-Grenzen 1–365 mit Hinweis statt Absturz (02), Bedarf × Fenster − geplante Zufuhr inkl. Serien-Instanzen (03), Vorschlagsreihenfolge vorrätig → lokal → extern (04), Tap-Übernahme als essen_zutat-Aktivität am gewählten Tag mit sofortigem Prognose-Nachzug, externer Vorschlag nur über Suche (FA-507), FA-800-Hinweise bei Menge/Zutat/Fenster (05), Lücken-Tage gekennzeichnet / unvollständig ≠ 0 (06) |
 | FA-505/506 (Backend-Client, Handshake-Retry) | `tests/backend/backendClient.test.ts` | umgesetzt: Handshake mit 5 Versuchen und verdoppelndem Backoff, Major-Mismatch blockiert (VERSION_MISMATCH), Dauer-Scheitern → `HandshakeFehler` mit Fallback `app_ohne_backend` (FA-800), `anforden()` reicht Fehlerkoerper strukturiert durch; Loopback-Integrationstest gegen den echten Proxy-Server |
 | TC-EXP (01–04) | `tests/db/exportImport.test.ts` (`ExportRepository`, FA-104) | umgesetzt: Export-Bundle inkl. schema_version aus db_meta (01), Round-Trip auf frischer Installation inkl. Kalender-Eintraege (02), Versionskonflikt → Hinweis statt Halbaufnahme (03), invalide Datei → klarer Fehler statt Absturz (FA-800, 04) |
 | TC-EXP-05 (FA-103, Zwei-Profile-Vergleich) | `tests/db/profilVergleich.test.ts` (`ProfilVergleich`/`profilSeite`) | umgesetzt: zwei Profil-DBs nebeneinander – Statistiken (Gesamtzeit, kcal-Verbrauch aus Vorlagen kcal/h), Kategoriezeit je Profil, kcal ø/Tag via Atwater (O-2); unvollständig erfasste Tage kenntlich gemacht statt stiller 0-Durchschnitte (FA-341/FA-800) |
