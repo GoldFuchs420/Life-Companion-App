@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 41):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 42):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem DBC-10-Durchlauf (Rev. 41, 225 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem Statistik-Screen-Durchlauf (Rev. 42, 230 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -355,6 +355,7 @@ Automatisierte Abdeckung nach dem DBC-10-Durchlauf (Rev. 41, 225 Tests in CI; Co
 | nodejs-mobile-Verdrahtung (TC-VW 01–07) | `tests/backend/verdrahtung.test.ts` (`src/backend/start/EmbeddedEinstieg`, `src/app/BackendVerdrahtung`, `App.tsx`) | umgesetzt: EmbeddedEinstieg startet BackendStartProzess im Embedded-Node (127.0.0.1, freier Port, idempotent P9, Port-Meldung an die RN-Seite über den Messager des nativen Glue – optionale Runtime-Abhängigkeit, FA-800-sicher); BackendVerdrahtung (RN-Seite, bewusst OHNE Fastify-Importe) validiert das Start-Signal (ausschliesslich 127.0.0.1 mit gueltigem Port, P1), faehrt den FA-506-Handshake und faellt bei fehlendem/ungueltigem Signal, Quellen-Fehler oder Handshake-Scheitern kenntlich auf app_ohne_backend zurueck (FA-800); App.tsx ersetzt den Platzhalter-Port durch die echte Verdrahtung (Client-State, SucheViewModel/SucheScreen bekommen den Client oder null) |
 | Maestro-Flows (TC-UI-01/02/04/06/09/11, Vorbereitung) | `tests/ui/maestroFlows.test.ts` + `.maestro/tc-ui-*.yaml` (`npm run test:maestro`, Geräte-CLI) | Vorbereitung umgesetzt: sechs statisch validierte Flows (appId aus app.json, Start mit launchApp, alle referenzierten testIDs existieren – statisch oder als Template-Praefix) für Erstnutzung/Profil-Chips, Rezept-Anlegen (FA-305-Assert), Rezeptbuch-Ranges, Kochen, Wochenansicht (KW-Navigation woche-zurueck/woche-vor + filter-chip-alle) und Backend-aus/Flugmodus (FA-800-Assert im Suche-Screen); die Geraetelaeufe selbst bleiben Abnahme-Faelle (Maestro-CLI) |
 | TC-DBC-10 (Verbindungs-Begrenzung, FA-851) | `tests/db/verbindungen.test.ts` (`Datenquelle.schliesseInaktiveTreiber`, Beobachter `offeneProfilVerbindungen()`) | umgesetzt: nach jedem Profilwechsel/-anlegen/-loeschen bleibt genau der Treiber des aktiven Profils offen (plus app.db = max. 2 Verbindungen), inaktive Treiber sind geschlossen (Zugriff wirft) und werden aus dem Cache entfernt, ein spaeterer Wechsel oeffnet die DB neu mit vollstaendigen Daten (Isolation TC-DBC-06 unberuehrt), Loeschung schliesst den geloeschten Treiber; App.tsx zieht `profilTreiber` beim Wechsel nach (Rezept-Anlegen-Screen braucht die neue Verbindung) |
+| Statistik-Screen (TC-STAT 01–05, FA-600..603) | `tests/db/statistik.test.ts` (`src/core/statistik/Statistik`, `StatistikViewModel`, `Datenquelle.statistik()`) | umgesetzt: Zeit + kcal je Kategorie (FA-603, NUR Vorlagen-kcal/h, FA-208: ohne Vorlage 0 kcal, Sortierung absteigend nach Minuten, Gesamtsummen), DGE-Ampel der durchschnittlichen Tages-Zufuhr über NutritionAggregator + DgeComparator (± 10 %, FA-601/602, Pflichtkern-Zeilen), FA-800-Zeitraum-Prüfung (StatistikFehler → ViewModel-Hinweis), FA-341-Hinweise bei unvollständig erfassten Tagen statt stiller 0, `Datenquelle.statistik()` folgt dem aktiven Profil (frische Treiber-Auflösung, FA-852); StatistikViewModel/useStatistik/StatistikScreen als siebter App-Tab (testIDs statistik-von/-range-*/-laden/-hinweis) |
 | TC-PRF, TC-UI (Rest) | – | offen (M3+/Gerät) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).
