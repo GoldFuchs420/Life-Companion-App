@@ -53,6 +53,7 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     suchen: 'Suchen',
     wo_mo: 'Mo', wo_di: 'Di', wo_mi: 'Mi', wo_do: 'Do', wo_fr: 'Fr', wo_sa: 'Sa', wo_so: 'So',
     hinweis_wochenansicht_laden: 'Wochenansicht konnte nicht geladen werden \u2013 bitte erneut versuchen (FA-800).',
+    filter_alle: 'Alle',
   },
   en: {
     app_titel: 'LifeCompanion',
@@ -74,6 +75,7 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     suchen: 'Search',
     wo_mo: 'Mon', wo_di: 'Tue', wo_mi: 'Wed', wo_do: 'Thu', wo_fr: 'Fri', wo_sa: 'Sat', wo_so: 'Sun',
     hinweis_wochenansicht_laden: 'Week view could not be loaded \u2013 please try again (FA-800).',
+    filter_alle: 'All',
   },
   fr: {
     app_titel: 'LifeCompanion',
@@ -95,6 +97,7 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     suchen: 'Rechercher',
     wo_mo: 'Lun', wo_di: 'Mar', wo_mi: 'Mer', wo_do: 'Jeu', wo_fr: 'Ven', wo_sa: 'Sam', wo_so: 'Dim',
     hinweis_wochenansicht_laden: 'La vue hebdomadaire n\u2019a pas pu \u00eatre charg\u00e9e \u2013 veuillez r\u00e9essayer (FA-800).',
+    filter_alle: 'Tout',
   },
   it: {
     app_titel: 'LifeCompanion',
@@ -116,6 +119,7 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     suchen: 'Cerca',
     wo_mo: 'Lun', wo_di: 'Mar', wo_mi: 'Mer', wo_do: 'Gio', wo_fr: 'Ven', wo_sa: 'Sab', wo_so: 'Dom',
     hinweis_wochenansicht_laden: 'Vista settimanale non caricata \u2013 riprovare (FA-800).',
+    filter_alle: 'Tutto',
   },
   es: {
     app_titel: 'LifeCompanion',
@@ -137,6 +141,7 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     suchen: 'Buscar',
     wo_mo: 'Lun', wo_di: 'Mar', wo_mi: 'Mi\u00e9', wo_do: 'Jue', wo_fr: 'Vie', wo_sa: 'S\u00e1b', wo_so: 'Dom',
     hinweis_wochenansicht_laden: 'No se pudo cargar la vista semanal \u2013 int\u00e9ntalo de nuevo (FA-800).',
+    filter_alle: 'Todo',
   },
 };
 

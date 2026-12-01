@@ -2,12 +2,16 @@
  * WochenansichtScreen - erster echter App-Screen (FA-202/204/214,
  * TC-UI-09-Vorbereitung). Duenne View ueber useWochenansicht (MVVM):
  * KW-Ueberschrift mit Pfeil-Navigation, 7 Tage Mo-So, Instanzen mit
- * Uhrzeit/Titel; FA-214: gefilterte Instanzen ausgegraut statt entfernt;
+ * Uhrzeit/Titel; FA-214: Kategorie-Filter-Chips - gefilterte Instanzen
+ * werden ausgegraut statt entfernt und zaehlen in den Summen weiter;
  * FA-211/TC-OVR-02: 'beschaeftigt'-Konflikte rot markiert; FA-800:
- * Lade-Fehler als Hinweis statt Absturz.
+ * Lade-/Kategorie-Fehler als Hinweis bzw. leere Chip-Leiste statt Absturz.
  */
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import type { KalenderInstanz } from '../../core/activity/ActivityRepository';
+import type { KategorieZeile } from '../../core/dao/KategorieDao';
+import { I18n } from '../../core/i18n/I18n';
 import { useWochenansicht } from './useWochenansicht';
 import type { WochenansichtLader } from './WochenansichtViewModel';
 
@@ -33,11 +37,33 @@ function instanzZeile(inst: KalenderInstanz) {
 export default function WochenansichtScreen({
   lader,
   startFokus,
+  kategorieLader,
 }: {
   lader: WochenansichtLader;
   startFokus?: string;
+  /** FA-214: Kategorien fuer die Filter-Chips; ohne Lader bleibt die Leiste leer. */
+  kategorieLader?: () => KategorieZeile[];
 }) {
-  const { modell, hinweis, vorherigeWoche, naechsteWoche } = useWochenansicht(lader, startFokus);
+  const {
+    modell,
+    hinweis,
+    vorherigeWoche,
+    naechsteWoche,
+    setzeKategorieFilter,
+    aktiveKategorieId,
+  } = useWochenansicht(lader, startFokus);
+  const i18n = useMemo(() => new I18n(), []);
+
+  // FA-800: Kategorie-Fehler (z. B. DB-Problem) -> leere Chip-Leiste statt Absturz.
+  const [kategorien, setKategorien] = useState<KategorieZeile[] | null>(null);
+  if (kategorien === null && kategorieLader) {
+    try {
+      setKategorien(kategorieLader());
+    } catch {
+      setKategorien([]);
+    }
+  }
+  const liste = kategorien ?? [];
 
   if (hinweis || !modell) {
     return (
@@ -63,6 +89,35 @@ export default function WochenansichtScreen({
         {modell.von} bis {modell.bis}
         {modell.konfliktAnzahl > 0 ? `  \u00b7  ${modell.konfliktAnzahl} Konflikt(e)` : ''}
       </Text>
+      {liste.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsLeiste}>
+          <TouchableOpacity
+            testID="filter-chip-alle"
+            style={[styles.chip, aktiveKategorieId == null && styles.chipAktiv]}
+            onPress={() => setzeKategorieFilter(undefined)}
+            accessibilityLabel={i18n.t('filter_alle')}
+          >
+            <Text style={[styles.chipText, aktiveKategorieId == null && styles.chipTextAktiv]}>
+              {i18n.t('filter_alle')}
+            </Text>
+          </TouchableOpacity>
+          {liste.map((k) => {
+            const aktiv = aktiveKategorieId === k.id;
+            return (
+              <TouchableOpacity
+                key={k.id}
+                testID={`filter-chip-${k.id}`}
+                style={[styles.chip, aktiv && styles.chipAktiv]}
+                onPress={() => setzeKategorieFilter(aktiv ? undefined : k.id)}
+                accessibilityLabel={`${i18n.t('filter_alle')}: ${k.name}`}
+              >
+                <View style={[styles.chipDot, { backgroundColor: k.farbe }]} />
+                <Text style={[styles.chipText, aktiv && styles.chipTextAktiv]}>{k.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      ) : null}
       <ScrollView>
         {modell.tage.map((tag) => (
           <View key={tag.datum} style={styles.tag}>
@@ -85,6 +140,22 @@ const styles = StyleSheet.create({
   titel: { color: '#FFFFFF', fontSize: 20, fontWeight: '700' },
   pfeil: { color: '#FFFFFF', fontSize: 28, paddingHorizontal: 16 },
   bereich: { color: '#9E9E9E', marginTop: 4, marginBottom: 8 },
+  chipsLeiste: { flexGrow: 0, marginBottom: 8 },
+  chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#1E1E1E',
+    borderRadius: 16,
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    marginRight: 8,
+    borderWidth: 1,
+    borderColor: '#424242',
+  },
+  chipAktiv: { borderColor: '#4CAF50', backgroundColor: '#1B2E1B' },
+  chipDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
+  chipText: { color: '#BDBDBD', fontSize: 12 },
+  chipTextAktiv: { color: '#FFFFFF', fontWeight: '600' },
   tag: { marginBottom: 12 },
   tagKopf: { color: '#BDBDBD', fontWeight: '600', marginBottom: 4 },
   leer: { color: '#616161' },
