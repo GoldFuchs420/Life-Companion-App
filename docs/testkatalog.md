@@ -259,7 +259,7 @@ unter `tests/fixtures/` (JSON/SQL), keine zur Laufzeit generierten Werte:
 | `fx-pizza` | 2 Teilschritte, 3 Zutatenzeilen (1 unresolved beim Import) | Rezept-Draft/Loop-Fälle (FA-300/305) |
 | `fx-serien-set` | Aktivitäten mit 5 Wiederholungs-Mustern (alle §207-Typen) über 2026 | Resolver-Goldenliste je Muster (TC-REC-01…07) |
 | `fx-week-500` | synthetische Woche mit 500 Aktivitäten (Generator mit festem Seed) | Performance TC-PRF-01 |
-| `fx-bundle-ok` / `fx-bundle-broken` | Export-Bundle: gültig / falsche Version / korrumpiert | TC-EXP-01…04 |
+| `fx-bundle-ok` / `fx-bundle-broken` | Export-Bundle: gültig (im Test per `exportiereProfil` erzeugt) / falsche Version / korrumpiert (per JSON-Mutation) | TC-EXP-01…04 |
 | `fx-provider-*` (5 Stück) | aufgezeichnete Provider-Antworten (HTML/JSON) + erwartetes Draft-JSON | TC-PRV, ohne Netz |
 | `fx-barcode-ean` | gültige EAN + Nicht-Treffer-EAN | TC-PRV-05 |
 
@@ -303,11 +303,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 18):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 20):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem M3-Mangel-Prognose-Durchlauf (Rev. 19, 120 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem M3-Export/Import-Durchlauf (Rev. 20, 129 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -325,6 +325,8 @@ Automatisierte Abdeckung nach dem M3-Mangel-Prognose-Durchlauf (Rev. 19, 120 Tes
 | TC-API (01–12, Kern) | `tests/backend/proxy.test.ts` (Fastify `inject`, FakeAdapter statt Netz) | Kern umgesetzt: Loopback-Bind (01), Handshake ok/Block nach falscher Major (02/03), deaktivierter Provider (04), CONSENT_REQUIRED/REVOKED ohne Adapter-Abruf (05/06), Cache-Offline-Pfad (07), kein Hintergrund-Verkehr (08), PARSE_FAILED/NOT_FOUND-Barcode (09), Draft-Vorbefüllung E6/E7 (10/12), Anfrage-Protokoll (11); echte Provider-Fixtures folgen in TC-PRV |
 | TC-PRV (01–06) | `tests/backend/providers.test.ts` (Fixtures + Golden-Drafts pro Provider, kein Netz FA-854/855) | umgesetzt: Golden-Drafts OFF/USDA/fddb/naehrwertrechner/rewe (01), PARSE_FAILED bei unlesbaren Seiten (02), Attributions-/Quellpflicht (03), Standard-Registry + USDA ohne Key (04), Barcode Treffer/Fehlbelegung (05), Host-Whitelist + HTTP-Fehler strukturiert (06) |
 | TC-FEH (01–04, 06) | `tests/db/mangelPrognose.test.ts` (`MangelPrognose`, FA-613/614) | umgesetzt: Standard-Fenster 14 Tage (01), Fenster-Grenzen 1–365 mit Hinweis statt Absturz (02), Bedarf × Fenster − geplante Zufuhr inkl. Serien-Instanzen (03), Vorschlagsreihenfolge vorrätig → lokal → extern (04), Lücken-Tage gekennzeichnet / unvollständig ≠ 0 (06); TC-FEH-05 (Tap-Übernahme) folgt mit der UI-Schicht |
-| TC-EXP, TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
+| FA-505/506 (Backend-Client, Handshake-Retry) | `tests/backend/backendClient.test.ts` | umgesetzt: Handshake mit 5 Versuchen und verdoppelndem Backoff, Major-Mismatch blockiert (VERSION_MISMATCH), Dauer-Scheitern → `HandshakeFehler` mit Fallback `app_ohne_backend` (FA-800), `anforden()` reicht Fehlerkoerper strukturiert durch; Loopback-Integrationstest gegen den echten Proxy-Server |
+| TC-EXP (01–04) | `tests/db/exportImport.test.ts` (`ExportRepository`, FA-104) | umgesetzt: Export-Bundle inkl. schema_version aus db_meta (01), Round-Trip auf frischer Installation inkl. Kalender-Eintraege (02), Versionskonflikt → Hinweis statt Halbaufnahme (03), invalide Datei → klarer Fehler statt Absturz (FA-800, 04) |
+| TC-EXP-05, TC-UI, TC-I18N, TC-PRF, TC-DBC (Rest) | – | offen (M3+) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).
