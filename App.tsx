@@ -21,10 +21,12 @@ import WochenansichtScreen from './src/view/wochenansicht/WochenansichtScreen';
 import KochenScreen from './src/view/kochen/KochenScreen';
 import MangelScreen from './src/view/mangel/MangelScreen';
 import RezeptbuchScreen from './src/view/rezeptbuch/RezeptbuchScreen';
+import RezeptAnlegenScreen from './src/view/rezept/RezeptAnlegenScreen';
 import { I18n } from './src/core/i18n/I18n';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
 import type { Rezeptbuch } from './src/core/rezeptbuch/Rezeptbuch';
+import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
@@ -41,12 +43,13 @@ export default function App() {
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
-  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch'>('woche');
+  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel' | 'rezeptbuch' | 'rezepte'>('woche');
   const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
   const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
   const [mangelPrognose, setMangelPrognose] = useState<MangelPrognose | null>(null);
   const [dgeReferenz, setDgeReferenz] = useState<DgeReferenz | null>(null);
   const [rezeptbuch, setRezeptbuch] = useState<Rezeptbuch | null>(null);
+  const [profilTreiber, setProfilTreiber] = useState<DbDriver | null>(null);
   const i18n = useMemo(() => new I18n(), []);
   const [aktivesProfil, setAktivesProfil] = useState<ProfilEintrag | null>(null);
   const [quelle, setQuelle] = useState<Datenquelle | null>(null);
@@ -76,6 +79,7 @@ export default function App() {
           setMangelPrognose(neueQuelle.mangelPrognose());
           setDgeReferenz(neueQuelle.dgeReferenz());
           setRezeptbuch(neueQuelle.rezeptbuch());
+          setProfilTreiber(neueQuelle.profilTreiber());
         }
       } catch (e) {
         // FA-800: App bleibt im Hinweis-Betrieb (Wochenansicht zeigt den Text).
@@ -106,7 +110,7 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen', 'mangel', 'rezeptbuch'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel', 'rezeptbuch', 'rezepte'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
@@ -145,6 +149,8 @@ export default function App() {
         />
       ) : rezeptbuch ? (
         <RezeptbuchScreen rezeptbuch={rezeptbuch} referenz={dgeReferenz} i18n={i18n} />
+      ) : profilTreiber ? (
+        <RezeptAnlegenScreen db={profilTreiber} i18n={i18n} />
       ) : (
         <RezeptbuchHinweis />
       )}
