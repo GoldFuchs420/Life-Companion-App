@@ -216,7 +216,7 @@
 | ID | FA | Fluss | Prüfpunkte |
 |---|---|---|---|
 | TC-UI-01 | FA-852/851/101 | 4.1 Erstnutzung | Seed vorhanden; Profil-Anlage; Wechsel |
-| TC-UI-02 | FA-304/305/501 | 4.2 Rezept anlegen | lokal → Provider-Draft → Maske → Commit; Loop pausierbar/abbrechbar |
+| TC-UI-02 | FA-304/305/501 | 4.2 Rezept anlegen | lokal → Provider-Draft → Maske → Commit; Loop pausierbar/abbrechbar (lokal + Maske umgesetzt: `src/view/rezept/`; Provider-Draft folgt mit der Such-UI) |
 | TC-UI-03 | FA-303/FA-205–207 | 4.3 Essen planen | Portionsabfrage; Wiederholungen; Kategorie/Priorität |
 | TC-UI-04 | FA-360–363 | 4.4 Rezeptbuch | Range bis 1 Jahr; Tages-Summen; Vorschläge sichtbar |
 | TC-UI-05 | FA-400–407 | 4.6 Einkauf/Bestand | FIFO-Anzeige; MHD-Warnliste; Einkaufsplanung-Übernahme |
@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 33):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 34):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem Rezeptbuch-Durchlauf (Rev. 33, 180 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem Rezept-Anlegen-Durchlauf (Rev. 34, 184 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -340,6 +340,7 @@ Automatisierte Abdeckung nach dem Rezeptbuch-Durchlauf (Rev. 33, 180 Tests in CI
 | TC-I18N (01–03, Grundlage) | `tests/unit/i18n.test.ts` (`src/core/i18n/I18n.ts`, FA-106) | umgesetzt: fünf Sprachen DE/EN/FR/IT/ES mit Vollständigkeits-Check je Schüssel (01), Deutsch-Fallback bei fehlender Übersetzung statt roher Keys + Sprachwechsel zur Laufzeit (02), Währung folgt Profil-Einstellung (Standard EUR, Intl mit FA-800-Fallback) (03); die Maestro-Flows bleiben bei TC-UI-10 |
 | TC-DBC (01–09) | `tests/db/schema.test.ts`, `tests/db/dbCompat.test.ts` (`seedCheck`, `ProfilVerwaltung`) | umgesetzt: Migrationen auf frischer Datei + Upgrade-Pfad auf bestehender Datei, neue Schritte transaktionell mit komplettem Rollback (01/02), Seed nach Profil-Anlage + Idempotenz (03/04), fehlende Seeds → FA-800-Re-Import-Hinweis statt Absturz (05), Profil-Isolation (06), Profil-Löschung inkl. Datei-Callback, letztes Profil bleibt bestehen (07), kcal-View-Parität (08), `provider_consent` NULL (09); TC-DBC-10 (max. 2 Verbindungen) bleibt Laufzeit-/Geräte-Fall |
 | TC-UI (Vorbereitung) | `tests/unit/wochenansichtViewModel.test.ts` + `tests/db/wochenansichtIntegration.test.ts` (MVVM-Kette bis SQLite; `src/view/wochenansicht/`: WochenansichtViewModel, useWochenansicht, WochenansichtScreen) | Vorbereitung umgesetzt: ISO-Kalenderwoche inkl. Jahresgrenzen (FA-204), Mo–So-Rahmen, Tagesgruppierung mit Starttag-Regel, Tagessummen, Woche-zurück/vor, gefilterte Instanzen ausgegraut statt entfernt (FA-214), FA-800-Lade-Hinweis im Hook; die Maestro-Flows (TC-UI-01–12) bleiben Geräte-Fälle |
+| TC-UI-02 (Vorbereitung, FA-301/302/305 Rezept-Anlegen lokal) | `tests/db/rezeptAnlegen.test.ts` (`src/core/rezept/RezeptAnlegen`, `RezeptAnlegenViewModel`, `RezeptAnlegenScreen`) | Vorbereitung umgesetzt: Grunddaten (Titel, Typ-Chips, Schritte) + Zutatenzeilen (FA-301/302, gilt für EINE Portion), FA-305-Loop über alle Zeilen mit Pflichtkern-Prüfung (FA-340: fehlende Pflichtkern-Zeilen kenntlich, naechsteOffene führt zum ersten Engpass), Speichern auch mit Lücken möglich und meldet sie kenntlich (FA-341), FA-800-Hinweise bei leerem Titel/Menge 0/unbekannter Zutat; der Provider-Draft-Zweig folgt mit der Such-UI |
 | TC-UI-04 (Vorbereitung, FA-360–363 Rezeptbuch) | `tests/db/rezeptbuch.test.ts` (`src/core/rezeptbuch/Rezeptbuch`, `RezeptbuchViewModel`, `RezeptbuchScreen`) | Vorbereitung umgesetzt: Tagesliste 1–365 Tage mit FA-800-Range-Fehler (FA-360), Serien-Instanzen tagesweise inkl. Portionen (FA-361), Tages-Summen mit DGE-Ampel über die Pflichtkern-Zeilen, Lücken-Tage kenntlich (FA-341), gelöschte Rezept-Referenz bleibt sichtbar mit FA-363-Hinweis statt Absturz, kcal abgeleitet (Atwater FA-329); Range-Chips 1/2/4 Wochen + 1 Jahr; die Maestro-Flows bleiben Geräte-Fälle |
 | Bootstrap-E2: Migrations-/Seed-Bundle | `tests/db/bundle.test.ts` (`src/core/db/bundle.ts`, erzeugt von `tools/erzeugeBundle.mjs`) | umgesetzt: Parität Bundle ↔ migrations/seed (FA-850..853), frische Datei vollständig (schema_version 0002, seedStand vollständig, provider_consent NULL); die RN-Laufzeit migriert/seeded ohne node:fs |
 | Bootstrap-E2: Startübergabe (FA-500/505/507) | `tests/backend/bootstrapUebergabe.test.ts` (`BootstrapUebergabe`) | umgesetzt: E2-Payload aus app.db – Voll-Spiegel der Provider mit app_settings-Overrides (P5), nur erteilte Einwilligungen gesendet (provider_consent, FA-507), Round-Trip über echten Server (accepted, effectiveConsents, E3-Spiegel), FA-800-BootstrapFehler mit Fallback `app_ohne_backend` |

@@ -183,6 +183,15 @@ export class Datenquelle {
     return new MangelPrognose(this.treiberFuer(this.aktivesProfil));
   }
 
+  /**
+   * Treiber der aktiven Profil-DB fuer Screens, die den DbDriver direkt
+   * brauchen (z. B. Rezept-Anlegen FA-301). FA-800-sicher: je Aufruf frisch
+   * aufgeloest (Profilwechsel folgt sofort).
+   */
+  profilTreiber(): DbDriver {
+    return this.treiberFuer(this.aktivesProfil);
+  }
+
   /** Rezeptbuch-Kern (FA-360..363) auf der DB des aktiven Profils. */
   rezeptbuch(): Rezeptbuch {
     return new Rezeptbuch(this.treiberFuer(this.aktivesProfil));
