@@ -19,6 +19,25 @@ import type { DbDriver } from '../db/driver';
 import { ampelStatus, type AmpelStatus, type DgeReferenz } from './DgeComparator';
 import { NutritionAggregator, type FehlenderWert } from './NutritionAggregator';
 import { StockRepository } from '../stock/StockRepository';
+import { ActivityDao } from '../dao/ActivityDao';
+import { plusMinuten } from '../kochen/KochenPlanung';
+
+/**
+ * TC-FEH-05 (FA-614/FA-362): Fehler bei der Vorschlags-Uebernahme werden mit
+ * Code geworfen - die ViewModel-Schicht uebersetzt sie in FA-800-Hinweise,
+ * statt die App abstuerzen zu lassen.
+ */
+export class UebernahmeFehler extends Error {
+  constructor(
+    readonly code: 'EXTERN_KEINE_DIREKTE_UEBERNAHME' | 'ZUTAT_UNBEKANNT' | 'MENGE_UNGUELTIG',
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+/** Standard-Portion fuer einen Tap (g/ml); bewusst knapp, nie still skaliert. */
+export const TAP_STANDARD_MENGE = 100;
 
 export const FENSTER_MIN = 1;
 export const FENSTER_MAX = 365;
@@ -222,5 +241,48 @@ export class MangelPrognose {
   private bestandRest(ingredient_id: string): number {
     const posten = new StockRepository(this.db).bestand(ingredient_id).filter((p) => p.rest > 0);
     return r3(posten.reduce((summe, p) => summe + p.rest, 0));
+  }
+
+  /**
+   * TC-FEH-05 (FA-362): Tap auf einen Schliessungs-Vorschlag legt einen
+   * Essen-Eintrag (typ 'essen_zutat') am gewaehlten Tag an - 30-Minuten-Fenster
+   * ab der gewaehlten Startzeit. Der Eintrag erscheint dadurch sofort in der
+   * Prognose/Aggregation (NutritionAggregator liest essen_zutat). Rein
+   * informativ bleibt der Vorschlag trotzdem: der Tap ist eine Nutzeraktion.
+   * - origin 'extern' (keine ingredient_id) kann NICHT direkt uebernommen
+   *   werden - erst ueber die Suchprovider-Suche speichern (FA-507/FA-800).
+   * - mengeBasis in g/ml (Default 100); muss endlich und > 0 sein.
+   * FA-800: Fehler als UebernahmeFehler mit Code, nie stiller Fallback.
+   */
+  uebernahmeZutat(kandidat: VorschagsKandidat, kategorieId: number, start: string, mengeBasis: number = TAP_STANDARD_MENGE): string {
+    if (kandidat.origin === 'extern' || !kandidat.ingredient_id) {
+      throw new UebernahmeFehler(
+        'EXTERN_KEINE_DIREKTE_UEBERNAHME',
+        'Externer Vorschlag kann nicht direkt uebernommen werden - bitte erst ueber die Suche speichern',
+      );
+    }
+    if (!Number.isFinite(mengeBasis) || mengeBasis <= 0) {
+      throw new UebernahmeFehler('MENGE_UNGUELTIG', 'Menge muss eine Zahl groesser 0 sein');
+    }
+    const zutat = this.db
+      .all<{ id: string; name: string; basis_einheit: string }>(
+        'SELECT id, name, basis_einheit FROM ingredient WHERE id = ?',
+        [kandidat.ingredient_id],
+      )[0];
+    if (!zutat) {
+      throw new UebernahmeFehler('ZUTAT_UNBEKANNT', 'Zutat nicht gefunden - bitte Vorschlag neu laden');
+    }
+    const einheit = zutat.basis_einheit === 'ml' ? 'ml' : 'g';
+    return new ActivityDao(this.db).create({
+      titel: zutat.name,
+      typ: 'essen_zutat',
+      kategorie_id: kategorieId,
+      start,
+      ende: plusMinuten(start, 30),
+      ingredient_id: zutat.id,
+      zutat_menge: mengeBasis,
+      zutat_einheit: einheit,
+      beschreibung: 'Mangel-Prognose: uebernommener Vorschlag (' + kandidat.origin + ')',
+    });
   }
 }

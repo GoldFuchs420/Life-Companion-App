@@ -19,8 +19,11 @@ import { Datenquelle } from './src/app/Datenquelle';
 import type { ProfilEintrag } from './src/core/db/ProfilVerwaltung';
 import WochenansichtScreen from './src/view/wochenansicht/WochenansichtScreen';
 import KochenScreen from './src/view/kochen/KochenScreen';
+import MangelScreen from './src/view/mangel/MangelScreen';
 import { I18n } from './src/core/i18n/I18n';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
+import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
+import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
 
@@ -36,9 +39,11 @@ export default function App() {
   const [lader, setLader] = useState<WochenansichtLader | null>(null);
   const [kategorieLader, setKategorieLader] = useState<(() => KategorieZeile[]) | null>(null);
   const [profilListe, setProfilListe] = useState<ProfilEintrag[]>([]);
-  const [screen, setScreen] = useState<'woche' | 'kochen'>('woche');
+  const [screen, setScreen] = useState<'woche' | 'kochen' | 'mangel'>('woche');
   const [kochenPlanung, setKochenPlanung] = useState<KochenPlanung | null>(null);
   const [kochenKategorie, setKochenKategorie] = useState<number | null>(null);
+  const [mangelPrognose, setMangelPrognose] = useState<MangelPrognose | null>(null);
+  const [dgeReferenz, setDgeReferenz] = useState<DgeReferenz | null>(null);
   const i18n = useMemo(() => new I18n(), []);
   const [aktivesProfil, setAktivesProfil] = useState<ProfilEintrag | null>(null);
   const [quelle, setQuelle] = useState<Datenquelle | null>(null);
@@ -65,6 +70,8 @@ export default function App() {
           setAktivesProfil(ergebnis.aktivesProfil);
           setKochenPlanung(neueQuelle.kochenPlanung());
           setKochenKategorie(neueQuelle.kochenKategorieId());
+          setMangelPrognose(neueQuelle.mangelPrognose());
+          setDgeReferenz(neueQuelle.dgeReferenz());
         }
       } catch (e) {
         // FA-800: App bleibt im Hinweis-Betrieb (Wochenansicht zeigt den Text).
@@ -95,14 +102,14 @@ export default function App() {
   return (
     <>
       <View style={styles.kopf}>
-        {(['woche', 'kochen'] as const).map((b) => (
+        {(['woche', 'kochen', 'mangel'] as const).map((b) => (
           <TouchableOpacity
             key={b}
             testID={`tab-${b}`}
             style={[styles.tab, screen === b && styles.tabAktiv]}
             onPress={() => setScreen(b)}
           >
-            <Text style={styles.tabText}>{i18n.t(b === 'woche' ? 'wochenansicht' : 'kochen')}</Text>
+            <Text style={styles.tabText}>{i18n.t(b)}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -114,18 +121,40 @@ export default function App() {
           aktivesProfil={aktivesProfil ?? undefined}
           profilWechseln={quelle ? profilWechseln : undefined}
         />
-      ) : kochenPlanung ? (
-        <KochenScreen
-          planung={kochenPlanung}
+      ) : screen === 'kochen' ? (
+        kochenPlanung ? (
+          <KochenScreen
+            planung={kochenPlanung}
+            kategorieId={kochenKategorie}
+            onFertig={() => setScreen('woche')}
+            i18n={i18n}
+          />
+        ) : (
+          <KochenHinweis />
+        )
+      ) : mangelPrognose && dgeReferenz ? (
+        <MangelScreen
+          prognose={mangelPrognose}
+          referenz={dgeReferenz}
           kategorieId={kochenKategorie}
-          onFertig={() => setScreen('woche')}
           i18n={i18n}
         />
       ) : (
-        <KochenHinweis />
+        <MangelHinweis />
       )}
       <StatusBar style="auto" />
     </>
+  );
+}
+
+// FA-800: Mangel-Screen erst nutzbar, wenn die Datenquelle bereit ist.
+function MangelHinweis() {
+  return (
+    <View style={styles.hinweisBlock}>
+      <Text style={styles.hinweisText}>
+        Mangel-Prognose wird initialisiert (FA-800) - bitte kurz warten.
+      </Text>
+    </View>
   );
 }
 
