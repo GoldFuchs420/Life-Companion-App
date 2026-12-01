@@ -34,6 +34,7 @@ import { ActivityRepository } from '../core/activity/ActivityRepository';
 import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
+import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
 import type { DgeReferenz } from '../core/nutrition/DgeComparator';
 import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
 
@@ -180,6 +181,11 @@ export class Datenquelle {
    */
   mangelPrognose(): MangelPrognose {
     return new MangelPrognose(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /** Rezeptbuch-Kern (FA-360..363) auf der DB des aktiven Profils. */
+  rezeptbuch(): Rezeptbuch {
+    return new Rezeptbuch(this.treiberFuer(this.aktivesProfil));
   }
 
   /**
