@@ -35,6 +35,7 @@ import { KategorieDao, type KategorieZeile } from '../core/dao/KategorieDao';
 import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { NaehrwertDetail } from '../core/nutrition/NaehrwertDetail';
+import { BestandNaehrwerte, type BestandPostenDetail } from '../core/stock/BestandNaehrwerte';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
 import { Statistik } from '../core/statistik/Statistik';
 import { Einkaufsplanung } from '../core/einkauf/Einkaufsplanung';
@@ -46,6 +47,7 @@ import {
 import type { WochenansichtLader } from '../view/wochenansicht/WochenansichtViewModel';
 import { SucheViewModel } from '../view/suche/SucheViewModel';
 import type { BackendClient } from '../backend/client/BackendClient';
+import { heuteIso } from '../view/wochenansicht/WochenansichtViewModel';
 
 export const AKTIV_PROFIL_SCHLUESSEL = 'aktiv_profil';
 export const STANDARD_PROFIL_ID = 'p-1';
@@ -242,6 +244,15 @@ export class Datenquelle {
    */
   naehrwertDetail(): NaehrwertDetail {
     return new NaehrwertDetail(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Bestand mit Naehrwerten pro Posten (FA-402) auf der DB des aktiven
+   * Profils - Lader-Fabrik wie kategorieLader (frisch je Aufruf, FA-852).
+   */
+  bestandLader(): () => BestandPostenDetail[] {
+    const db = this.treiberFuer(this.aktivesProfil);
+    return () => new BestandNaehrwerte(db).liste(heuteIso());
   }
 
   /**
