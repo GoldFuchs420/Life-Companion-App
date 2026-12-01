@@ -311,11 +311,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 35):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 36):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem Suchprovider-Durchlauf (Rev. 35, 195 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem FA-362-Finish-Durchlauf (Rev. 36, 201 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -349,6 +349,7 @@ Automatisierte Abdeckung nach dem Suchprovider-Durchlauf (Rev. 35, 195 Tests in 
 | Kochen-Planung (FA-300/302/303/324) | `tests/db/kochenPlanung.test.ts` (`src/core/kochen/KochenPlanung`) | umgesetzt: Rezept-Vorschlaege mit abgeleiteten kcal je Portion (Atwater-View FA-329), sequenzielle Teil-Aktivitaeten im Zeitraum-Block (FA-300: Schritte mit Dauer laufen ab Start, Schritte ohne Dauer teilen Restzeit bis Ende, Ueberschreitung -> Hinweis statt Absturz), Portionszahl skaliert nur die Gesamtanzeige (FA-303, Rezept gilt fuer eine Portion FA-302), 400-600 kcal nur Anzeige (TC-POR-03), FA-341-Luecken als Hinweise mit Weiterbetrieb, `uebernehmen()` legt EINE essen_rezept-Aktivitaet an (Aggregator-Lesebasis FA-610), FA-800-Strukturfehler `REZEPT_UNBEKANNT`/`PORTIONEN_UNGUELTIG` |
 | Kochen-Flow-UI (FA-300/303, MVVM) | `tests/db/kochenViewModel.test.ts` (`src/view/kochen/`: KochenViewModel, useKochen, KochenScreen; `Datenquelle.kochenPlanung()`/`kochenKategorieId()`) | umgesetzt: Vorschlagsliste mit abgeleiteten kcal, Portions-/Start-Eingabe mit Plan-Vorschau, FA-800-Mapping der KochenFehler-Codes auf I18n-Hinweise (alle 5 Sprachen), FA-322-Anzeigezeilen in ueblichen Einheiten (Eiweiss -> mg), Uebernehmen legt die essen_rezept-Aktivitaet an; App schaltet zwischen Wochenansicht und Kochen (Tabs); Maestro-Flows bleiben Geraete-Faelle |
 | FA-501..507 (Suchprovider-UI + Provider-Draft-Commit) | `tests/db/sucheCommit.test.ts` (`src/core/suche/SucheCommit`, `src/view/suche/`: SucheViewModel, useSuche, SucheScreen; `Datenquelle.suche()`/`appTreiber()`) | umgesetzt: Einwilligung pro Provider in `provider_consent` – setzen/lesen/widerrufen, einmalig, ViewModel-Toggle spiegelt die DB (FA-507), Suche über BackendClient E6 mit URL-Encoding und results-Extraktion, BackendFehler strukturiert durchgereicht (FA-505/506), Begriff < 2 Zeichen lokal abgefangen, Commit durch den Nutzer (FA-503): Draft → Zutat mit nur angegebenen Nährwerten (µg-normiert 1:1, quelle = providerId), DRAFT_UNGUELTIG bei Rezept-Treffern/fehlendem nutrients-Array, FA-800-Mapping ohne Backend (app_ohne_backend) und bei CONSENT_REQUIRED/REVOKED |
+| FA-362-Finish (Mangel-Vorschlaege im Rezeptbuch) | `tests/db/rezeptbuchVorschlaege.test.ts` (`RezeptbuchViewModel` mit optionaler `MangelPrognose`, `useRezeptbuch`, `RezeptbuchScreen`) | umgesetzt: Schliessungs-Vorschlaege zum geladenen Zeitraum (Reihenfolge vorrätig → lokal → extern), Tap übernimmt für GENAU diesen Tag (essen_zutat, Start <Tag>T12:00, 100 g/ml) und der Eintrag erscheint sofort im Rezeptbuch, externer Kandidat → FA-800-Hinweis (FA-507) statt Absturz, ohne MangelPrognose/Referenz keine Vorschläge und kein Fehler |
 | TC-PRF, TC-UI (Rest) | – | offen (M3+/Gerät) |
 
 Der Fragenkatalog wird dem Auftraggeber zur Beantwortung vorgelegt; bis dahin gelten die Voreinstellungen (siehe letzte Spalte).

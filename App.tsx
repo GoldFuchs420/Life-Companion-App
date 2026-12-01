@@ -167,7 +167,13 @@ export default function App() {
         )
       ) : screen === 'rezeptbuch' ? (
         rezeptbuch ? (
-          <RezeptbuchScreen rezeptbuch={rezeptbuch} referenz={dgeReferenz} i18n={i18n} />
+          <RezeptbuchScreen
+            rezeptbuch={rezeptbuch}
+            referenz={dgeReferenz}
+            mangelPrognose={mangelPrognose}
+            kategorieId={kochenKategorie}
+            i18n={i18n}
+          />
         ) : (
           <RezeptbuchHinweis />
         )

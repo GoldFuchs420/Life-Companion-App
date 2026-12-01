@@ -3,12 +3,16 @@
  * waehlen (FA-360-Voreinstellungen 1/2/4 Wochen plus 1 Jahr), Tagesliste mit
  * Eintraegen (Portionen, kcal, Naehrwerte FA-322), Tages-Summen mit DGE-Ampel
  * (FA-361), Luecken-/unvollstaendige Tage kenntlich (FA-341) und
- * FA-363-Hinweise bei geloeschten Referenzen. FA-800: Hinweise statt Absturz.
+ * FA-363-Hinweise bei geloeschten Referenzen. FA-362: Schliessungs-Vorschlaege
+ * der Mangel-Prognose erscheinen auf dem jeweiligen Tag und sind per Tap als
+ * essen_zutat fuer GENAU diesen Tag uebernehmbar (Start 12:00, 100 g/ml;
+ * extern nur ueber die Suche, FA-507). FA-800: Hinweise statt Absturz.
  * Design dunkel wie Wochenansicht/Kochen.
  */
 import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import type { Rezeptbuch } from '../../core/rezeptbuch/Rezeptbuch';
 import type { DgeReferenz } from '../../core/nutrition/DgeComparator';
+import type { MangelPrognose } from '../../core/nutrition/MangelPrognose';
 import { I18n } from '../../core/i18n/I18n';
 import { useRezeptbuch, RANGEN } from './useRezeptbuch';
 
@@ -22,13 +26,20 @@ const AMPEL_FARBE: Record<string, string> = {
 export default function RezeptbuchScreen({
   rezeptbuch,
   referenz,
+  mangelPrognose,
+  kategorieId,
   i18n = new I18n(),
 }: {
   rezeptbuch: Rezeptbuch;
   referenz: DgeReferenz | null;
+  /** FA-362: Vorschlaege der Mangel-Prognose auf dem Tag (optional). */
+  mangelPrognose?: MangelPrognose | null;
+  /** Kochen/Rezepte-Kategorie fuer die Tap-Uebernahme (FA-800: null -> Hinweis). */
+  kategorieId?: number | null;
   i18n?: I18n;
 }) {
-  const { vonText, setVonText, tage, setTage, ergebnis, laden } = useRezeptbuch(rezeptbuch, referenz, i18n);
+  const { vonText, setVonText, tage, setTage, ergebnis, vorschlaege, uebernahme, laden, uebernehmen } =
+    useRezeptbuch(rezeptbuch, referenz, i18n, mangelPrognose ?? undefined);
 
   return (
     <View style={styles.root}>
@@ -62,6 +73,10 @@ export default function RezeptbuchScreen({
       </View>
 
       {ergebnis?.hinweis ? <Text style={styles.hinweis}>{ergebnis.hinweis}</Text> : null}
+      {uebernahme?.aktivitaet_id ? (
+        <Text style={styles.erfolg}>{i18n.t('rezeptbuch_uebernommen')}</Text>
+      ) : null}
+      {uebernahme?.hinweis ? <Text style={styles.hinweis}>{uebernahme.hinweis}</Text> : null}
 
       {ergebnis?.ergebnis ? (
         <>
@@ -94,6 +109,31 @@ export default function RezeptbuchScreen({
                   ))}
                 </View>
               ))}
+              {vorschlaege.length > 0 && kategorieId != null ? (
+                <View style={styles.vorschlaege}>
+                  {vorschlaege.slice(0, 2).map((v, vi) => (
+                    <View key={v.nutrient_name} style={styles.vorschlagZeile}>
+                      <Text style={styles.zeilenWert}>
+                        {i18n.t('rezeptbuch_vorschlaege')} – {v.nutrient_name}: {v.mangel} {v.einheit}
+                      </Text>
+                      <View style={styles.zeile}>
+                        {v.kandidaten.slice(0, 2).map((k, ki) => (
+                          <TouchableOpacity
+                            key={`${vi}-${ki}`}
+                            testID={`rezeptbuch-vorschlag-${tag.datum}-${vi}-${ki}`}
+                            style={[styles.chip, k.origin === 'extern' && styles.chipExtern]}
+                            onPress={() => uebernehmen(k, kategorieId, tag.datum)}
+                          >
+                            <Text style={[styles.chipText, k.origin === 'extern' && styles.chipTextExtern]}>
+                              {k.name}
+                            </Text>
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               {tag.summen.filter((z) => z.stufe === 'pflicht').length > 0 ? (
                 <Text style={styles.summen}>
                   {i18n.t('rezeptbuch_summe')}:{' '}
@@ -164,4 +204,9 @@ const styles = StyleSheet.create({
   zeilenWert: { color: '#9E9E9E', fontSize: 12 },
   summen: { color: '#BDBDBD', fontSize: 12, marginTop: 4 },
   hinweis: { color: '#FFB74D', fontSize: 12 },
+  erfolg: { color: '#4CAF50', fontSize: 13 },
+  vorschlaege: { marginTop: 6, paddingLeft: 10, gap: 4 },
+  vorschlagZeile: { gap: 2 },
+  chipExtern: { borderColor: '#757575' },
+  chipTextExtern: { color: '#9E9E9E' },
 });

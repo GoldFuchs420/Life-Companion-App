@@ -147,6 +147,9 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_revoked: 'Einwilligung wurde widerrufen \u2013 Suche ist deaktiviert (FA-507/FA-800).',
     fehler_suche_offline: 'Externe Suche nicht erreichbar \u2013 App l\u00e4uft ohne Backend weiter (FA-800).',
     fehler_suche_allgemein: 'Suche fehlgeschlagen \u2013 bitte erneut versuchen (FA-800).',
+
+    rezeptbuch_vorschlaege: 'Vorschlag (Mangel-Prognose, FA-362)',
+    rezeptbuch_uebernommen: 'Vorschlag \u00fcbernommen \u2013 Essen-Eintrag f\u00fcr diesen Tag angelegt.',
   },
   en: {
     app_titel: 'LifeCompanion',
@@ -262,6 +265,9 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_revoked: 'Consent was revoked \u2013 search is disabled (FA-507/FA-800).',
     fehler_suche_offline: 'External search unavailable \u2013 app continues without backend (FA-800).',
     fehler_suche_allgemein: 'Search failed \u2013 please try again (FA-800).',
+
+    rezeptbuch_vorschlaege: 'Suggestion (deficit forecast, FA-362)',
+    rezeptbuch_uebernommen: 'Suggestion applied \u2013 food entry created for this day.',
   },
   fr: {
     app_titel: 'LifeCompanion',
@@ -377,6 +383,9 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_revoked: 'Le consentement a \u00e9t\u00e9 retir\u00e9 \u2013 la recherche est d\u00e9sactiv\u00e9e (FA-507/FA-800).',
     fehler_suche_offline: 'Recherche externe indisponible \u2013 l\u2019app continue sans backend (FA-800).',
     fehler_suche_allgemein: 'La recherche a \u00e9chou\u00e9 \u2013 veuillez r\u00e9essayer (FA-800).',
+
+    rezeptbuch_vorschlaege: 'Suggestion (pr\u00e9vision de carence, FA-362)',
+    rezeptbuch_uebernommen: 'Suggestion appliqu\u00e9e \u2013 entr\u00e9e repas cr\u00e9\u00e9e pour ce jour.',
   },
   it: {
     app_titel: 'LifeCompanion',
@@ -492,6 +501,9 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_revoked: 'Il consenso \u00e8 stato revocato \u2013 la ricerca \u00e8 disattivata (FA-507/FA-800).',
     fehler_suche_offline: 'Ricerca esterna non disponibile \u2013 l\u2019app continua senza backend (FA-800).',
     fehler_suche_allgemein: 'Ricerca non riuscita \u2013 riprova (FA-800).',
+
+    rezeptbuch_vorschlaege: 'Suggerimento (previsione di carenza, FA-362)',
+    rezeptbuch_uebernommen: 'Suggerimento applicato \u2013 voce pasto creata per questo giorno.',
   },
   es: {
     app_titel: 'LifeCompanion',
@@ -607,6 +619,9 @@ export const WOERTERBUECHER: Record<Sprache, Woerterbuch> = {
     fehler_suche_revoked: 'El consentimiento fue revocado – la búsqueda está desactivada (FA-507/FA-800).',
     fehler_suche_offline: 'Búsqueda externa no disponible – la app continúa sin backend (FA-800).',
     fehler_suche_allgemein: 'La búsqueda falló – inténtalo de nuevo (FA-800).',
+
+    rezeptbuch_vorschlaege: 'Sugerencia (previsión de déficit, FA-362)',
+    rezeptbuch_uebernommen: 'Sugerencia aplicada – entrada de comida creada para este día.',
   },
 };
 
