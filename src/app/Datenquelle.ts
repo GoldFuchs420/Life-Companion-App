@@ -37,6 +37,7 @@ import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { NaehrwertDetail } from '../core/nutrition/NaehrwertDetail';
 import { EnergieBilanz } from '../core/nutrition/EnergieBilanz';
 import { ProfilDaten } from '../core/db/ProfilDaten';
+import { STANDARD_SPRACHE, SPRACHEN, type Sprache } from '../core/i18n/I18n';
 import { BestandNaehrwerte, type BestandPostenDetail } from '../core/stock/BestandNaehrwerte';
 import { VerbrauchsVorschlaege, type VerbrauchsVorschlag } from '../core/stock/VerbrauchsVorschlaege';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
@@ -53,6 +54,8 @@ import type { BackendClient } from '../backend/client/BackendClient';
 import { heuteIso } from '../view/wochenansicht/WochenansichtViewModel';
 
 export const AKTIV_PROFIL_SCHLUESSEL = 'aktiv_profil';
+/** FA-106: app_settings-Schluessel der App-Sprache (profilunabhaengig). */
+const SPRACHE_SCHLUESSEL = 'sprache';
 export const STANDARD_PROFIL_ID = 'p-1';
 export const STANDARD_PROFIL_NAME = 'Standardprofil';
 export const SEED_VERSION = '0001';
@@ -309,6 +312,30 @@ export class Datenquelle {
   profilDaten(): ProfilDaten {
     const aktiv = this.aktivesProfil;
     return new ProfilDaten(this.treiberFuer(aktiv), aktiv.id, aktiv.name);
+  }
+
+  /**
+   * FA-106/TC-I18N: App-Sprache liegt profilunabhaengig in app_settings
+   * ('sprache'); ohne Eintrag/unbekannter Wert -> dokumentierter Default de.
+   */
+  spracheLaden(): Sprache {
+    const wert = this.app
+      .all<{ wert: string }>('SELECT wert FROM app_settings WHERE schluessel = ?', [
+        SPRACHE_SCHLUESSEL,
+      ])
+      .at(0)?.wert;
+    return (SPRACHEN as readonly string[]).includes(wert ?? '')
+      ? (wert as Sprache)
+      : STANDARD_SPRACHE;
+  }
+
+  /** FA-106: Sprachwahl persistieren (Laufzeit-Wechsel macht die I18n-Instanz). */
+  spracheSetzen(sprache: Sprache): void {
+    this.app.run(
+      'INSERT INTO app_settings (schluessel, wert) VALUES (?, ?) '
+        + 'ON CONFLICT(schluessel) DO UPDATE SET wert = excluded.wert',
+      [SPRACHE_SCHLUESSEL, sprache],
+    );
   }
 
   /**

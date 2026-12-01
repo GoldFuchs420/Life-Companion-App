@@ -9,6 +9,7 @@
  */
 import type { DbDriver } from './driver';
 import { PAL_FAKTOREN } from '../nutrition/EnergieBilanz';
+import { STANDARD_WAEHRUNG } from '../i18n/I18n';
 
 export interface ProfilDatenZeile {
   id: string;
@@ -28,6 +29,8 @@ export interface ProfilAenderung {
   gewicht_kg: number;
   groesse_cm: number | null;
   aktivitaetslevel: string;
+  /** Optional (FA-106): nur mitbringen, wenn die Waehrung mitgeaendert wird. */
+  waehrung?: string;
 }
 
 export const GESCHLECHTER: readonly string[] = ['maennlich', 'weiblich', 'divers'];
@@ -41,7 +44,8 @@ export class ProfilDatenFehler extends Error {
       | 'GEWICHT_UNGUELTIG'
       | 'GROESSE_UNGUELTIG'
       | 'GESCHLECHT_UNGUELTIG'
-      | 'LEVEL_UNBEKANNT',
+      | 'LEVEL_UNBEKANNT'
+      | 'WAEHRUNG_UNGUELTIG',
     message: string,
   ) {
     super(message);
@@ -121,25 +125,34 @@ export class ProfilDaten {
         `Unbekanntes Aktivitaetslevel (FA-800): ${a.aktivitaetslevel}`,
       );
     }
+    // FA-106: Waehrung nur pruefen, wenn sie mitgeaendert wird (ISO-4217-Code).
+    if (a.waehrung !== undefined && !/^[A-Z]{3}$/.test(a.waehrung)) {
+      throw new ProfilDatenFehler(
+        'WAEHRUNG_UNGUELTIG',
+        `Waehrung muss ein 3-buchstabiger ISO-Code sein (FA-800): ${a.waehrung}`,
+      );
+    }
 
     const vorhanden = this.db
       .all<{ id: string }>('SELECT id FROM profile WHERE id = ?', [this.profilId])
       .at(0);
     if (vorhanden) {
       this.db.run(
-        'UPDATE profile SET geburtsdatum = ?, geschlecht = ?, gewicht_kg = ?, groesse_cm = ?, aktivitaetslevel = ? WHERE id = ?',
+        'UPDATE profile SET geburtsdatum = ?, geschlecht = ?, gewicht_kg = ?, groesse_cm = ?, aktivitaetslevel = ?, '
+          + 'waehrung = COALESCE(?, waehrung) WHERE id = ?',
         [
           a.geburtsdatum,
           a.geschlecht,
           a.gewicht_kg,
           a.groesse_cm,
           a.aktivitaetslevel,
+          a.waehrung ?? null,
           this.profilId,
         ],
       );
     } else {
       this.db.run(
-        'INSERT INTO profile (id, name, geburtsdatum, geschlecht, gewicht_kg, groesse_cm, aktivitaetslevel) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO profile (id, name, geburtsdatum, geschlecht, gewicht_kg, groesse_cm, aktivitaetslevel, waehrung) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
         [
           this.profilId,
           this.profilName,
@@ -148,8 +161,28 @@ export class ProfilDaten {
           a.gewicht_kg,
           a.groesse_cm,
           a.aktivitaetslevel,
+          a.waehrung ?? STANDARD_WAEHRUNG,
         ],
       );
     }
+  }
+
+  /**
+   * FA-106: Nur die Waehrung des Profils aendern (TC-I18N-03). Ohne
+   * profile-Zeile -> false (kenntlich, FA-800: erst Profildaten erfassen).
+   */
+  setzeWaehrung(waehrung: string): boolean {
+    if (!/^[A-Z]{3}$/.test(waehrung)) {
+      throw new ProfilDatenFehler(
+        'WAEHRUNG_UNGUELTIG',
+        `Waehrung muss ein 3-buchstabiger ISO-Code sein (FA-800): ${waehrung}`,
+      );
+    }
+    const vorhanden = this.db
+      .all<{ id: string }>('SELECT id FROM profile WHERE id = ?', [this.profilId])
+      .at(0);
+    if (!vorhanden) return false;
+    this.db.run('UPDATE profile SET waehrung = ? WHERE id = ?', [waehrung, this.profilId]);
+    return true;
   }
 }
