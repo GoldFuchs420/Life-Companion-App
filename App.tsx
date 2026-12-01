@@ -25,6 +25,7 @@ import RezeptAnlegenScreen from './src/view/rezept/RezeptAnlegenScreen';
 import SucheScreen from './src/view/suche/SucheScreen';
 import { BackendClient } from './src/backend/client/BackendClient';
 import type { SucheViewModel } from './src/view/suche/SucheViewModel';
+import type { RezeptEntwurfAusDraft } from './src/core/suche/RezeptSuche';
 import { I18n } from './src/core/i18n/I18n';
 import type { KochenPlanung } from './src/core/kochen/KochenPlanung';
 import type { MangelPrognose } from './src/core/nutrition/MangelPrognose';
@@ -60,6 +61,8 @@ export default function App() {
   const [profilTreiber, setProfilTreiber] = useState<DbDriver | null>(null);
   const [sucheViewModel, setSucheViewModel] = useState<SucheViewModel | null>(null);
   const [appTreiber, setAppTreiber] = useState<DbDriver | null>(null);
+  // E7/FA-503: Rezept-Entwurf aus der Suche -> Vorbelegung der Rezept-Maske.
+  const [rezeptVorbelegung, setRezeptVorbelegung] = useState<RezeptEntwurfAusDraft | null>(null);
   // Ein Versuch je Suchklick (FA-506-Retry macht der Nutzer durch erneutes Suchen).
   const backendClient = useMemo(() => new BackendClient(BACKEND_BASIS_URL, { versuche: 1 }), []);
   const i18n = useMemo(() => new I18n(), []);
@@ -179,7 +182,7 @@ export default function App() {
         )
       ) : screen === 'rezepte' ? (
         profilTreiber ? (
-          <RezeptAnlegenScreen db={profilTreiber} i18n={i18n} />
+          <RezeptAnlegenScreen db={profilTreiber} vorbelegung={rezeptVorbelegung} i18n={i18n} />
         ) : (
           <RezeptbuchHinweis />
         )
@@ -189,6 +192,10 @@ export default function App() {
             client={backendClient}
             appDb={appTreiber}
             profilDb={() => quelle!.profilTreiber()}
+            onRezeptEntwurf={(entwurf) => {
+              setRezeptVorbelegung(entwurf);
+              setScreen('rezepte');
+            }}
             i18n={i18n}
           />
         ) : (

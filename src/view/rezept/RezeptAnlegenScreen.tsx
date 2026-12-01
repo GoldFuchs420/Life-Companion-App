@@ -10,14 +10,18 @@ import { StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-nativ
 import type { DbDriver } from '../../core/db/driver';
 import { I18n } from '../../core/i18n/I18n';
 import { useRezeptAnlegen, type ZeilenEntwurf } from './useRezeptAnlegen';
+import type { RezeptEntwurfAusDraft } from '../../core/suche/RezeptSuche';
 
 const EINHEITEN: ZeilenEntwurf['einheit'][] = ['g', 'kg', 'ml', 'l', 'TL', 'EL', 'prise', 'tasse_150', 'tasse_250', 'tasse_330', 'stueck'];
 
 export default function RezeptAnlegenScreen({
   db,
+  vorbelegung,
   i18n = new I18n(),
 }: {
   db: DbDriver;
+  /** E7/FA-503: Vorbelegung aus der Rezept-Suche (RecipeDraft-Entwurf). */
+  vorbelegung?: RezeptEntwurfAusDraft | null;
   i18n?: I18n;
 }) {
   const {
@@ -36,9 +40,10 @@ export default function RezeptAnlegenScreen({
     luecken,
     hinweis,
     gespeichertId,
+    vorbelegungHinweise,
     pruefen,
     speichern,
-  } = useRezeptAnlegen(db, i18n);
+  } = useRezeptAnlegen(db, i18n, vorbelegung);
 
   const [schrittText, setSchrittText] = useState('');
   const [schrittDauer, setSchrittDauer] = useState('');
@@ -53,6 +58,11 @@ export default function RezeptAnlegenScreen({
       {gespeichertId ? (
         <Text style={styles.erfolg}>{i18n.t('rezept_gespeichert')} ({gespeichertId.slice(0, 8)})</Text>
       ) : null}
+      {vorbelegungHinweise.map((h, i) => (
+        <Text key={i} style={styles.hinweis}>
+          {h}
+        </Text>
+      ))}
 
       <Text style={styles.label}>{i18n.t('rezept_titel')}</Text>
       <TextInput

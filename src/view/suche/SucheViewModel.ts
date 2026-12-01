@@ -7,6 +7,8 @@
  *   Absturz - die App bleibt voll nutzbar,
  * - Commit durch den Nutzer (FA-503): Draft -> Zutat in der AKTIVEN Profil-DB;
  *   der Profil-Treiber wird je Aufruf frisch aufgeloest (FA-852/FA-800),
+ * - E7-Rezept-Suche: RecipeDraft -> Rezept-Anlegen-Entwurf (FA-503, FA-305),
+ *   Uebernahme in die Maske durch den Nutzer (Handover via App),
  * - FA-800-Mapping: SucheFehler/BackendFehler/HandshakeFehler -> i18n-Texte.
  */
 import { I18n } from '../../core/i18n/I18n';
@@ -21,6 +23,7 @@ import {
 import { BackendClient, BackendFehler, HandshakeFehler } from '../../backend/client/BackendClient';
 import type { DbDriver } from '../../core/db/driver';
 import type { ProviderId, SearchResult } from '../../backend/proxy/types';
+import { sucheRezepte, draftZuRezeptEntwurf, type RezeptEntwurfAusDraft } from '../../core/suche/RezeptSuche';
 
 export interface SucheErgebnis {
   treffer: SearchResult[];
@@ -76,6 +79,38 @@ export class SucheViewModel {
       return { zutat_id: commitZutat(this.profilDb(), treffer), hinweis: null };
     } catch (e) {
       return { zutat_id: null, hinweis: this.hinweisZuFehler(e) };
+    }
+  }
+
+  /**
+   * E7 (FA-501..505): externe Rezept-Suche. Handshake bei Bedarf; Fehler als
+   * FA-800-Hinweis statt Absturz (gleiches Mapping wie die Zutaten-Suche).
+   */
+  async sucheRezepte(begriff: string, provider: ProviderId): Promise<SucheErgebnis> {
+    try {
+      if (this.client && this.client.zustand !== 'verbunden') {
+        await this.client.handshake();
+      }
+      const treffer = await sucheRezepte(this.client, begriff, provider);
+      return { treffer, hinweis: null };
+    } catch (e) {
+      return { treffer: [], hinweis: this.hinweisZuFehler(e) };
+    }
+  }
+
+  /**
+   * FA-503/FA-305: RecipeDraft in den Rezept-Anlegen-Entwurf ueberfuehren
+   * (Zutaten werden lokal case-insensitiv aufgeloest; offene Zeilen bleiben
+   * kenntlich). FA-800: Fehler als Hinweis statt Absturz.
+   */
+  zuRezeptEntwurf(treffer: SearchResult): { entwurf: RezeptEntwurfAusDraft | null; hinweis: string | null } {
+    try {
+      const zutaten = this.profilDb().all<{ id: string; name: string }>(
+        'SELECT id, name FROM ingredient',
+      );
+      return { entwurf: draftZuRezeptEntwurf(treffer, zutaten), hinweis: null };
+    } catch (e) {
+      return { entwurf: null, hinweis: this.hinweisZuFehler(e) };
     }
   }
 
