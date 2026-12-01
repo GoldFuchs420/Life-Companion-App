@@ -1,0 +1,116 @@
+/**
+ * SucheViewModel (FA-501..507, MVVM): duenne ViewModel-Schicht ueber der
+ * Suche/Commit-Kernlogik. Reines TypeScript (mit Vitest pruefbar):
+ * - Einwilligung pro Provider lesen/setzen (FA-507, provider_consent in app.db),
+ * - Suche ueber den BackendClient; ohne Backend (null) bzw. gescheitertem
+ *   Handshake wird FA-800 als Hinweis gemeldet (app_ohne_backend), nie ein
+ *   Absturz - die App bleibt voll nutzbar,
+ * - Commit durch den Nutzer (FA-503): Draft -> Zutat in der AKTIVEN Profil-DB;
+ *   der Profil-Treiber wird je Aufruf frisch aufgeloest (FA-852/FA-800),
+ * - FA-800-Mapping: SucheFehler/BackendFehler/HandshakeFehler -> i18n-Texte.
+ */
+import { I18n } from '../../core/i18n/I18n';
+import {
+  einwilligungSetzen,
+  einwilligungVon,
+  einwilligungZurueckziehen,
+  commitZutat,
+  sucheZutaten,
+  SucheFehler,
+} from '../../core/suche/SucheCommit';
+import { BackendClient, BackendFehler, HandshakeFehler } from '../../backend/client/BackendClient';
+import type { DbDriver } from '../../core/db/driver';
+import type { ProviderId, SearchResult } from '../../backend/proxy/types';
+
+export interface SucheErgebnis {
+  treffer: SearchResult[];
+  hinweis: string | null;
+}
+
+export interface CommitErgebnis {
+  zutat_id: string | null;
+  hinweis: string | null;
+}
+
+export class SucheViewModel {
+  constructor(
+    private readonly client: BackendClient | null,
+    private readonly appDb: DbDriver,
+    private readonly profilDb: () => DbDriver,
+    private readonly i18n: I18n = new I18n(),
+  ) {}
+
+  /** FA-507: true = Einwilligung liegt vor (einmalig, Zeitstempel gesetzt). */
+  einwilligung(provider: ProviderId): boolean {
+    return einwilligungVon(this.appDb, provider) != null;
+  }
+
+  /** FA-507: Toggle einer Einwilligung (Setzen oder Widerruf). */
+  einwilligungSetzen(provider: ProviderId, granted: boolean): void {
+    if (granted) {
+      einwilligungSetzen(this.appDb, provider);
+    } else {
+      einwilligungZurueckziehen(this.appDb, provider);
+    }
+  }
+
+  /**
+   * Externe Zutaten-Suche (E6). Handshake wird bei Bedarf nachgeholt
+   * (FA-506); Fehler landen als FA-800-Hinweis statt Absturz.
+   */
+  async suche(begriff: string, provider: ProviderId): Promise<SucheErgebnis> {
+    try {
+      if (this.client && this.client.zustand !== 'verbunden') {
+        await this.client.handshake();
+      }
+      const treffer = await sucheZutaten(this.client, begriff, provider);
+      return { treffer, hinweis: null };
+    } catch (e) {
+      return { treffer: [], hinweis: this.hinweisZuFehler(e) };
+    }
+  }
+
+  /** FA-503: Uebernehmen eines Treffers -> Zutat in der aktiven Profil-DB. */
+  committen(treffer: SearchResult): CommitErgebnis {
+    try {
+      return { zutat_id: commitZutat(this.profilDb(), treffer), hinweis: null };
+    } catch (e) {
+      return { zutat_id: null, hinweis: this.hinweisZuFehler(e) };
+    }
+  }
+
+  private hinweisZuFehler(e: unknown): string {
+    if (e instanceof SucheFehler) {
+      switch (e.code) {
+        case 'BEGRIFF_KURZ':
+          return this.i18n.t('fehler_suche_begriff');
+        case 'KEIN_BACKEND':
+          return this.i18n.t('fehler_suche_offline');
+        case 'DRAFT_UNGUELTIG':
+          return this.i18n.t('fehler_suche_allgemein');
+      }
+    }
+    if (e instanceof BackendFehler) {
+      switch (e.code) {
+        case 'CONSENT_REQUIRED':
+          return this.i18n.t('fehler_suche_consent');
+        case 'CONSENT_REVOKED':
+          return this.i18n.t('fehler_suche_revoked');
+        case 'PROVIDER_DISABLED':
+        case 'PROVIDER_UNAVAILABLE':
+        case 'PARSE_FAILED':
+        case 'OFFLINE':
+        case 'TIMEOUT':
+        case 'RATE_LIMITED':
+        case 'HANDSHAKE_FAILED':
+          return this.i18n.t('fehler_suche_offline');
+        default:
+          return this.i18n.t('fehler_suche_allgemein');
+      }
+    }
+    if (e instanceof HandshakeFehler) {
+      return this.i18n.t('fehler_suche_offline');
+    }
+    return this.i18n.t('fehler_suche_allgemein');
+  }
+}
