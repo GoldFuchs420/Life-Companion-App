@@ -7,15 +7,20 @@
  * - FA-800: fehlende Grundlagen sind strukturierte Fehler (leerer Titel,
  *   Ende vor Start, fehlende Kategorie), niemals ein Absturz.
  * - Eine einfache Aktivitaet (typ 'normal', prioritaet 'verfuegbar' als
- *   dokumentierter Default); Wiederholungen folgen in einem eigenen Schritt
- *   (FA-207 bleibt unberuehrt, hier NUR Einzel-Instanz).
+ *   dokumentierter Default); FA-207-UI: optionale Wiederholungs-Regeln
+ *   (FA-207a-d, kombinierbar) werden mit angelegt und FA-800-identisch
+ *   ueber die gemeinsame RegelPruefung validiert.
  * - Speicherung ueber den bestehenden ActivityDao (keine zweite Schreiblogik).
  */
 import type { DbDriver } from '../db/driver';
-import { ActivityDao, type AktivitaetInput } from '../dao/ActivityDao';
+import { ActivityDao, type AktivitaetInput, type RecurrenceInput } from '../dao/ActivityDao';
+import { regelFehler } from './RegelPruefung';
 
 export class AktivitaetAnlegenFehler extends Error {
-  constructor(readonly code: 'TITEL_FEHLT' | 'ZEITRAUM_UNGUELTIG' | 'KATEGORIE_FEHLT', message: string) {
+  constructor(
+    readonly code: 'TITEL_FEHLT' | 'ZEITRAUM_UNGUELTIG' | 'KATEGORIE_FEHLT' | 'REGEL_UNGUELTIG',
+    message: string,
+  ) {
     super(message);
     this.name = 'AktivitaetAnlegenFehler';
   }
@@ -29,6 +34,8 @@ export interface AktivitaetEntwurf {
   kategorie_id: number;
   prioritaet?: 'beschaeftigt' | 'abwesend' | 'verfuegbar';
   beschreibung?: string | null;
+  /** FA-207-UI: optionale Regeln (FA-207a-d, kombinierbar); startdatum = Aktivitaets-Start-Tag. */
+  wiederholungen?: RecurrenceInput[];
 }
 
 const WANDUHR_MUSTER = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
@@ -58,6 +65,11 @@ export class AktivitaetAnlegen {
     if (!Number.isInteger(entwurf.kategorie_id) || entwurf.kategorie_id <= 0) {
       throw new AktivitaetAnlegenFehler('KATEGORIE_FEHLT', 'Bitte eine Kategorie waehlen (FA-800)');
     }
+    // FA-207-UI: Regeln VOR dem Schreiben pruefen (FA-800, Dialog bleibt offen).
+    for (const regel of entwurf.wiederholungen ?? []) {
+      const f = regelFehler(regel);
+      if (f) throw new AktivitaetAnlegenFehler('REGEL_UNGUELTIG', f);
+    }
     const input: AktivitaetInput = {
       titel,
       typ: 'normal',
@@ -67,6 +79,6 @@ export class AktivitaetAnlegen {
       start: entwurf.start,
       ende: entwurf.ende,
     };
-    return new ActivityDao(this.db).create(input);
+    return new ActivityDao(this.db).create(input, entwurf.wiederholungen ?? []);
   }
 }

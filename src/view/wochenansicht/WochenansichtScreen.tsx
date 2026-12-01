@@ -102,7 +102,14 @@ export default function WochenansichtScreen({
     aktivitaetslevel: string;
   }) => string | null;
   /** FA-205: legt die Aktivitaet aus der Tageszelle an; liefert FA-800-Hinweis oder null. */
-  aktivitaetErstellen?: (entwurf: { titel: string; start: string; ende: string; kategorie_id: number }) => string | null;
+  aktivitaetErstellen?: (entwurf: {
+    titel: string;
+    start: string;
+    ende: string;
+    kategorie_id: number;
+    /** FA-207-UI: optionale Regeln (FA-207a-d, kombinierbar). */
+    wiederholungen?: RecurrenceInput[];
+  }) => string | null;
   /** FA-212: bearbeitet die Serie als Ganzes; liefert FA-800-Hinweis oder null. */
   aktivitaetBearbeiten?: (
     id: string,
@@ -156,6 +163,15 @@ export default function WochenansichtScreen({
   const [neuDauer, setNeuDauer] = useState('60');
   const [neuKategorie, setNeuKategorie] = useState<number | null>(null);
   const [neuHinweis, setNeuHinweis] = useState<string | null>(null);
+  // FA-207-UI: Wiederholungs-Regeln (FA-207a-d, kombinierbar) direkt in der Neu-Maske.
+  const [neuRegeln, setNeuRegeln] = useState<RecurrenceInput[]>([]);
+  const [neuRegelTyp, setNeuRegelTyp] = useState<'intervall' | 'wochentage' | 'monatstag' | 'jahrstag'>('intervall');
+  const [neuRegelIntervall, setNeuRegelIntervall] = useState('1');
+  const [neuRegelEinheit, setNeuRegelEinheit] = useState<'stunden' | 'tage' | 'wochen' | 'monate' | 'jahre'>('wochen');
+  const [neuRegelTage, setNeuRegelTage] = useState<string[]>([]);
+  const [neuRegelMonatstag, setNeuRegelMonatstag] = useState('1');
+  const [neuRegelJahrstag, setNeuRegelJahrstag] = useState('');
+  const [neuRegelEnddatum, setNeuRegelEnddatum] = useState('');
 
   function renameSpeichern(): void {
     if (!renameZiel) return;
@@ -236,6 +252,9 @@ export default function WochenansichtScreen({
     setNeuDauer('60');
     setNeuKategorie(liste[0]?.id ?? null);
     setNeuHinweis(null);
+    setNeuRegeln([]); // FA-207-UI: Regel-Entwurf frisch je Oeffnen
+    setNeuRegelTage([]);
+    setNeuRegelEnddatum('');
     vorlageChipsLaden(); // FA-209: Chips "Aus Vorlage" frisch je Oeffnen
   }
 
@@ -260,12 +279,31 @@ export default function WochenansichtScreen({
       start,
       ende: endeIso,
       kategorie_id: neuKategorie ?? 0,
+      wiederholungen: neuRegeln.map((r) => ({ ...r, startdatum: neuTag })),
     });
     if (fehler) {
       setNeuHinweis(i18n.t('neu_hinweis_leer')); // FA-800: Details kommen aus dem strukturierten Fehler
       return;
     }
     setNeuTag(null);
+  }
+
+  /** FA-207-UI: Regel (FA-207a-d) der Entwurfsliste hinzufuegen; kombinierbar (FA-207). */
+  function neuRegelHinzufuegen(): void {
+    if (!neuTag) return;
+    const intervall = Number.parseInt(neuRegelIntervall, 10);
+    const regel: RecurrenceInput = {
+      typ: neuRegelTyp,
+      intervall: Number.isFinite(intervall) ? intervall : undefined,
+      einheit: neuRegelTyp === 'intervall' ? neuRegelEinheit : undefined,
+      wochentage: neuRegelTyp === 'wochentage' ? [...neuRegelTage].sort().join(',') : undefined,
+      tag_im_monat: neuRegelTyp === 'monatstag' ? Number.parseInt(neuRegelMonatstag, 10) : undefined,
+      tag_im_jahr: neuRegelTyp === 'jahrstag' ? neuRegelJahrstag : undefined,
+      startdatum: neuTag,
+      enddatum: neuRegelEnddatum.trim().length > 0 ? neuRegelEnddatum.trim() : null,
+    };
+    setNeuRegeln([...neuRegeln, regel]); // FA-305-Sinnbild: Entwurf bleibt erhalten
+    setNeuRegelEnddatum('');
   }
 
   // FA-208/209: Vorlagen-Verwaltung + "Aus Vorlage"-Chips im Neu-Dialog.
@@ -775,7 +813,7 @@ export default function WochenansichtScreen({
       ) : null}
       {neuTag != null ? (
         <View style={styles.overlay} testID="neu-ereignis-dialog">
-          <View style={styles.dialog}>
+          <ScrollView style={styles.dialogScroll} contentContainerStyle={styles.dialog}>
             <Text style={styles.dialogTitel}>
               {i18n.t('neu_ereignis')} {neuTag}
             </Text>
@@ -840,6 +878,116 @@ export default function WochenansichtScreen({
                 );
               })}
             </View>
+            <Text style={styles.dialogTitel}>{i18n.t('edit_typ')}</Text>
+            {neuRegeln.length > 0 ? (
+              <View style={styles.zeile}>
+                {neuRegeln.map((r, index) => (
+                  <TouchableOpacity
+                    key={`${r.typ}-${index}`}
+                    testID={`neu-regel-weg-${index}`}
+                    style={[styles.chip, styles.chipAktiv]}
+                    onPress={() => setNeuRegeln(neuRegeln.filter((_, i) => i !== index))}
+                    accessibilityLabel={i18n.t('edit_regel_weg')}
+                  >
+                    <Text style={styles.chipTextAktiv}>{regelLabel(r)} {'\u00d7'}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            ) : (
+              <Text style={styles.dialogText}>{i18n.t('edit_typ_keine')}</Text>
+            )}
+            <View style={styles.zeile}>
+              {(['intervall', 'wochentage', 'monatstag', 'jahrstag'] as const).map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  testID={`neu-typ-${t}`}
+                  style={[styles.chip, neuRegelTyp === t && styles.chipAktiv]}
+                  onPress={() => setNeuRegelTyp(t)}
+                >
+                  <Text style={[styles.chipText, neuRegelTyp === t && styles.chipTextAktiv]}>
+                    {i18n.t(`edit_typ_${t}`)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+            {neuRegelTyp === 'intervall' ? (
+              <View style={styles.zeile}>
+                <TextInput
+                  testID="neu-intervall"
+                  style={[styles.eingabe, styles.eingabeHalb]}
+                  value={neuRegelIntervall}
+                  onChangeText={setNeuRegelIntervall}
+                  keyboardType="numeric"
+                  placeholder={i18n.t('edit_intervall')}
+                  placeholderTextColor="#616161"
+                />
+                <View style={styles.zeile}>
+                  {(['stunden', 'tage', 'wochen', 'monate', 'jahre'] as const).map((e) => (
+                    <TouchableOpacity
+                      key={e}
+                      testID={`neu-einheit-${e}`}
+                      style={[styles.chip, neuRegelEinheit === e && styles.chipAktiv]}
+                      onPress={() => setNeuRegelEinheit(e)}
+                    >
+                      <Text style={[styles.chipText, neuRegelEinheit === e && styles.chipTextAktiv]}>
+                        {i18n.t(`edit_einheit_${e}`)}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+            ) : null}
+            {neuRegelTyp === 'wochentage' ? (
+              <View style={styles.zeile}>
+                {WOCHENTAG_CHIPS.map((w) => {
+                  const aktiv = neuRegelTage.includes(w.kuerzel);
+                  return (
+                    <TouchableOpacity
+                      key={w.kuerzel}
+                      testID={`neu-wt-${w.kuerzel}`}
+                      style={[styles.chip, aktiv && styles.chipAktiv]}
+                      onPress={() =>
+                        setNeuRegelTage(aktiv ? neuRegelTage.filter((t) => t !== w.kuerzel) : [...neuRegelTage, w.kuerzel])
+                      }
+                    >
+                      <Text style={[styles.chipText, aktiv && styles.chipTextAktiv]}>{w.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : null}
+            {neuRegelTyp === 'monatstag' ? (
+              <TextInput
+                testID="neu-monatstag"
+                style={styles.eingabe}
+                value={neuRegelMonatstag}
+                onChangeText={setNeuRegelMonatstag}
+                keyboardType="numeric"
+                placeholder={i18n.t('edit_tag_im_monat')}
+                placeholderTextColor="#616161"
+              />
+            ) : null}
+            {neuRegelTyp === 'jahrstag' ? (
+              <TextInput
+                testID="neu-jahrstag"
+                style={styles.eingabe}
+                value={neuRegelJahrstag}
+                onChangeText={setNeuRegelJahrstag}
+                placeholder={i18n.t('edit_tag_im_jahr')}
+                placeholderTextColor="#616161"
+              />
+            ) : null}
+            <TextInput
+              testID="neu-enddatum"
+              style={styles.eingabe}
+              value={neuRegelEnddatum}
+              onChangeText={setNeuRegelEnddatum}
+              placeholder={i18n.t('edit_enddatum')}
+              placeholderTextColor="#616161"
+            />
+            <TouchableOpacity testID="neu-regel-hinzu" style={styles.dialogButton} onPress={neuRegelHinzufuegen}>
+              <Text style={styles.dialogButtonText}>{i18n.t('edit_regel_hinzu')}</Text>
+            </TouchableOpacity>
             {neuHinweis ? <Text style={styles.fehlerText} testID="neu-hinweis">{neuHinweis}</Text> : null}
             <View style={styles.dialogButtons}>
               <TouchableOpacity testID="neu-speichern" style={styles.dialogButton} onPress={neuSpeichern}>
@@ -849,7 +997,7 @@ export default function WochenansichtScreen({
                 <Text style={styles.dialogButtonText}>{i18n.t('profil_abbrechen')}</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </ScrollView>
         </View>
       ) : null}
       {vorlagenOffen ? (
