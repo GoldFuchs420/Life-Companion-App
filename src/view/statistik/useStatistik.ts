@@ -48,5 +48,6 @@ export function useStatistik(
     setTage,
     ergebnis,
     laden,
+    viewModel,
   };
 }

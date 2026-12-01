@@ -12,7 +12,9 @@ import {
   StatistikFehler,
   type StatistikErgebnis,
 } from '../../core/statistik/Statistik';
+import type { VergleichErgebnis } from '../../core/statistik/ZeitraumVergleich';
 import type { DgeReferenz } from '../../core/nutrition/DgeComparator';
+import { ZeitraumVergleich } from '../../core/statistik/ZeitraumVergleich';
 import { ProfilFehler } from '../../core/db/ProfilVerwaltung';
 
 export interface StatistikLadeErgebnis {
@@ -32,6 +34,30 @@ export class StatistikViewModel {
       return { ergebnis: this.statistik.lade(von, bis, referenz), hinweis: null };
     } catch (e) {
       return { ergebnis: null, hinweis: this.hinweisZuFehler(e) };
+    }
+  }
+
+  /** FA-604: Zwei Zeiträume vergleichen; FA-800: Fehler als Hinweis statt Absturz. */
+  vergleiche(
+    vonA: string,
+    bisA: string,
+    vonB: string,
+    bisB: string,
+    referenz: Parameters<Statistik['lade']>[2],
+  ): { vergleich: VergleichErgebnis | null; hinweis: string | null } {
+    try {
+      return {
+        vergleich: new ZeitraumVergleich(this.statistik).lade(
+          vonA,
+          bisA,
+          vonB,
+          bisB,
+          referenz,
+        ),
+        hinweis: null,
+      };
+    } catch (e) {
+      return { vergleich: null, hinweis: this.hinweisZuFehler(e) };
     }
   }
 
