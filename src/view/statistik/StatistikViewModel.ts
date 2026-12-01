@@ -14,6 +14,7 @@ import {
 } from '../../core/statistik/Statistik';
 import type { VergleichErgebnis } from '../../core/statistik/ZeitraumVergleich';
 import type { DgeReferenz } from '../../core/nutrition/DgeComparator';
+import type { WochenansichtFilter } from '../../core/activity/ActivityRepository';
 import { ZeitraumVergleich } from '../../core/statistik/ZeitraumVergleich';
 import { ProfilFehler } from '../../core/db/ProfilVerwaltung';
 
@@ -29,9 +30,14 @@ export class StatistikViewModel {
   ) {}
 
   /** FA-600: Statistik zum Zeitraum laden; FA-800: Fehler als Hinweis statt Absturz. */
-  lade(von: string, bis: string, referenz: DgeReferenz): StatistikLadeErgebnis {
+  lade(
+    von: string,
+    bis: string,
+    referenz: DgeReferenz,
+    filter: WochenansichtFilter = {},
+  ): StatistikLadeErgebnis {
     try {
-      return { ergebnis: this.statistik.lade(von, bis, referenz), hinweis: null };
+      return { ergebnis: this.statistik.lade(von, bis, referenz, filter), hinweis: null };
     } catch (e) {
       return { ergebnis: null, hinweis: this.hinweisZuFehler(e) };
     }

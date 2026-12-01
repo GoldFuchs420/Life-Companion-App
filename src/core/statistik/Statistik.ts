@@ -14,7 +14,10 @@
  *   Instanzen bleiben in den Summen vollstaendig (FA-214).
  */
 import type { DbDriver } from '../db/driver';
-import { ActivityRepository } from '../activity/ActivityRepository';
+import {
+  ActivityRepository,
+  type WochenansichtFilter,
+} from '../activity/ActivityRepository';
 import { ActivityStatistics, type KategorieZeile } from '../stats/ActivityStatistics';
 import { NutritionAggregator, anzahlTage } from '../nutrition/NutritionAggregator';
 import {
@@ -43,6 +46,12 @@ export interface StatistikErgebnis {
   dge: DgeErgebnis;
   gesamtMinuten: number;
   gesamtKcalVerbrauch: number;
+  /**
+   * FA-612/FA-214: gewaehlte Filter-Kategorie (null = kein Filter). Reine
+   * Anzeige-Logik: die Zeilen der gefilterten Kategorie werden im UI
+   * ausgegraut, ALLE Summen bleiben vollstaendig (nicht entfernt).
+   */
+  gefilterteKategorieId: number | null;
   /** FA-341/FA-800: kenntliche Hinweise statt stiller Nullen. */
   hinweise: string[];
 }
@@ -50,7 +59,12 @@ export interface StatistikErgebnis {
 export class Statistik {
   constructor(private readonly db: DbDriver) {}
 
-  lade(von: string, bis: string, referenz: DgeReferenz): StatistikErgebnis {
+  lade(
+    von: string,
+    bis: string,
+    referenz: DgeReferenz,
+    filter: WochenansichtFilter = {},
+  ): StatistikErgebnis {
     const tage = anzahlTage(von, bis);
     if (tage <= 0) {
       throw new StatistikFehler(
@@ -59,7 +73,7 @@ export class Statistik {
       );
     }
 
-    const instanzen = new ActivityRepository(this.db).wochenansicht(von, bis).instanzen;
+    const instanzen = new ActivityRepository(this.db).wochenansicht(von, bis, filter).instanzen;
     const kategorien = new ActivityStatistics(this.db).zeitProKategorie(instanzen);
     const aggregat = new NutritionAggregator(this.db).aggregate(von, bis);
     const dge = new DgeComparator(this.db).compare(aggregat.proNutrient, referenz);
@@ -83,6 +97,7 @@ export class Statistik {
       gesamtMinuten: kategorien.reduce((s, k) => s + k.minuten, 0),
       gesamtKcalVerbrauch:
         Math.round(kategorien.reduce((s, k) => s + k.kcal_verbrauch, 0) * 10) / 10,
+      gefilterteKategorieId: filter.kategorie_id ?? null,
       hinweise,
     };
   }
