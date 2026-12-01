@@ -36,6 +36,7 @@ import { KochenPlanung } from '../core/kochen/KochenPlanung';
 import { MangelPrognose } from '../core/nutrition/MangelPrognose';
 import { NaehrwertDetail } from '../core/nutrition/NaehrwertDetail';
 import { EnergieBilanz } from '../core/nutrition/EnergieBilanz';
+import { ProfilDaten } from '../core/db/ProfilDaten';
 import { BestandNaehrwerte, type BestandPostenDetail } from '../core/stock/BestandNaehrwerte';
 import { VerbrauchsVorschlaege, type VerbrauchsVorschlag } from '../core/stock/VerbrauchsVorschlaege';
 import { Rezeptbuch } from '../core/rezeptbuch/Rezeptbuch';
@@ -299,6 +300,15 @@ export class Datenquelle {
    */
   energiebilanz(): EnergieBilanz {
     return new EnergieBilanz(this.treiberFuer(this.aktivesProfil));
+  }
+
+  /**
+   * Profildaten (FA-101/102) des aktiven Profils - neue Instanz je Aufruf
+   * (frische Treiber-Aufloesung, FA-852/FA-800).
+   */
+  profilDaten(): ProfilDaten {
+    const aktiv = this.aktivesProfil;
+    return new ProfilDaten(this.treiberFuer(aktiv), aktiv.id, aktiv.name);
   }
 
   /**
