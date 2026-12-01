@@ -38,6 +38,7 @@ import type { Rezeptbuch } from './src/core/rezeptbuch/Rezeptbuch';
 import type { Statistik } from './src/core/statistik/Statistik';
 import type { NaehrwertDetail } from './src/core/nutrition/NaehrwertDetail';
 import type { BestandPostenDetail } from './src/core/stock/BestandNaehrwerte';
+import type { VerbrauchsVorschlag } from './src/core/stock/VerbrauchsVorschlaege';
 import type { Einkaufsplanung } from './src/core/einkauf/Einkaufsplanung';
 import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
@@ -69,6 +70,7 @@ export default function App() {
   const [statistik, setStatistik] = useState<Statistik | null>(null);
   const [naehrwertDetail, setNaehrwertDetail] = useState<NaehrwertDetail | null>(null);
   const [bestandLader, setBestandLader] = useState<(() => BestandPostenDetail[]) | null>(null);
+  const [verwendeLader, setVerwendeLader] = useState<(() => VerbrauchsVorschlag[]) | null>(null);
   const [einkaufsplanung, setEinkaufsplanung] = useState<Einkaufsplanung | null>(null);
   const [profilTreiber, setProfilTreiber] = useState<DbDriver | null>(null);
   const [sucheViewModel, setSucheViewModel] = useState<SucheViewModel | null>(null);
@@ -111,6 +113,7 @@ export default function App() {
           setStatistik(neueQuelle.statistik());
           setNaehrwertDetail(neueQuelle.naehrwertDetail());
           setBestandLader(() => neueQuelle.bestandLader());
+          setVerwendeLader(() => neueQuelle.verbrauchsLader());
           setEinkaufsplanung(neueQuelle.einkaufsplanung());
           setProfilTreiber(neueQuelle.profilTreiber());
           // nodejs-mobile-Verdrahtung (FA-500/505/506, P1): Start-Signal des
@@ -154,6 +157,7 @@ export default function App() {
       setProfilTreiber(quelle.profilTreiber());
       setNaehrwertDetail(quelle.naehrwertDetail());
       setBestandLader(() => quelle.bestandLader());
+      setVerwendeLader(() => quelle.verbrauchsLader());
     } catch (e) {
       // FA-800: Unbekannte Profil-ID -> Hinweis statt Absturz (Chip bleibt aktiv).
       console.warn('Profilwechsel nicht moeglich:', e instanceof Error ? e.message : String(e));
@@ -195,6 +199,7 @@ export default function App() {
       setProfilTreiber(quelle.profilTreiber());
       setNaehrwertDetail(quelle.naehrwertDetail());
       setBestandLader(() => quelle.bestandLader());
+      setVerwendeLader(() => quelle.verbrauchsLader());
       return null;
     } catch (e) {
       return e instanceof Error ? e.message : String(e);
@@ -351,7 +356,7 @@ export default function App() {
           <RezeptbuchHinweis />
         )
       ) : screen === 'bestand' ? (
-        <BestandScreen lader={bestandLader ?? undefined} i18n={i18n} />
+        <BestandScreen lader={bestandLader ?? undefined} verwendeLader={verwendeLader ?? undefined} i18n={i18n} />
       ) : screen === 'einkauf' ? (
         einkaufsplanung ? (
           <EinkaufsplanungScreen planung={einkaufsplanung} i18n={i18n} />
