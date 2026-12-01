@@ -61,22 +61,22 @@ describe('DgeComparator (FA-601/602)', () => {
 
   it('TC-DGE-03: Ampellogik mit ±10 %-Schwellen (FA-602)', () => {
     const res = comparator.compare(
-      intake('Eiweiß', 51_000_000),
+      intake('Eiweiß', 50_000_000),
       { altersgruppe: '25-51', geschlecht: 'maennlich', toleranz: 0.1 },
     );
     const zeile = res.zeilen.find((z) => z.nutrient_name === 'Eiweiß')!;
-    expect(zeile.empfohlen_tag).toBe(57_000);
+    expect(zeile.empfohlen_tag).toBe(56_000);
     expect(zeile.status).toBe('unterhalb');
 
     expect(
       comparator
-        .compare(intake('Eiweiß', 57_000_000), { altersgruppe: '25-51', geschlecht: 'maennlich' })
+        .compare(intake('Eiweiß', 56_000_000), { altersgruppe: '25-51', geschlecht: 'maennlich' })
         .zeilen.find((z) => z.nutrient_name === 'Eiweiß')!.status,
     ).toBe('innerhalb');
 
     expect(
       comparator
-        .compare(intake('Eiweiß', 68_400_000), { altersgruppe: '25-51', geschlecht: 'maennlich' })
+        .compare(intake('Eiweiß', 67_200_000), { altersgruppe: '25-51', geschlecht: 'maennlich' })
         .zeilen.find((z) => z.nutrient_name === 'Eiweiß')!.status,
     ).toBe('oberhalb');
   });

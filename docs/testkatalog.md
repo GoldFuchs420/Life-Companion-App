@@ -105,6 +105,7 @@
 | TC-DGE-01 | FA-601 | Profil Alter/Gewicht/Geschlecht → Referenzzeile | passende `reference_dge`-Zeile (nicht hart kodiert) |
 | TC-DGE-02 | FA-800 | Altersgruppe ohne Referenzwert | Dialog „Referenzwert fehlt – ergänzen/überspringen“ |
 | TC-DGE-03 | FA-602 | Ampellogik | unterhalb / innerhalb / oberhalb mit korrekten Schwellen |
+| TC-DGE-04 | FA-601 | Verbindliche DGE-Referenzwerte | Seed `005_reference_dge.sql` gegen DGE/ÖGE 3. Auflage 2025 geprueft (Vitamin A 850/700 µg RAE, Vitamin E 8/8 mg, Vitamin K 70/60 µg, Folat 300 µg FÄ, Jod 150 µg, Kalium/Natrium unisex, Wasser 2600 ml); 44 Zeilen m/w vollstaendig |
 
 > **Ausgestaltung (Rev. 14, umgesetzt in `tests/db/dge.test.ts`):** „innerhalb“ = ± 10 % der Empfehlung (relative Toleranz, K-Default); Altersgruppen-Mapping 15-19 / 19-25 / 25-51 / 51-65 / 65+ aus dem Profil-Alter (K-Default, kein stiller Fallback); fehlende `reference_dge`-Zeile → „Referenzwert fehlt“ (FA-800, TC-DGE-02).
 
@@ -311,11 +312,11 @@ hinterlegt („Golden Values“), um Regressionen sichtbar zu machen (FA-855).
 | F-5 | Umfang der automatisierten UI-Flows: alle 12 TC-UI-Fälle oder nur M-Kern (01/02/05/09/11)? | M-Kern automatisiert, Rest manuell skriptgeprüft |
 | F-6 | Verwaltung des USDA-API-Keys (Backend-Config-Datei)? | Key nicht in Tests nötig (Fixtures), Konfiguration später |
 
-> **Stand (Rev. 45):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
+> **Stand (Rev. 46):** F-1 und F-4 sind aktiv umgesetzt (Vitest + GitHub Actions auf jeden PR, node 22); F-2/F-3/F-5/F-6 folgen den Voreinstellungen ohne Änderung.
 
 ## 10. Umsetzungsstand der TC-Gruppen
 
-Automatisierte Abdeckung nach dem Maestro-Erweiterungs-Durchlauf (Rev. 45, 237 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
+Automatisierte Abdeckung nach dem Maestro-Erweiterungs-Durchlauf (Rev. 46, 241 Tests in CI; Coverage-Report optional per `npm run test:coverage`):
 
 | TC-Gruppe | Automatisiert in | Status |
 |---|---|---|
@@ -326,7 +327,7 @@ Automatisierte Abdeckung nach dem Maestro-Erweiterungs-Durchlauf (Rev. 45, 237 T
 | TC-POR (3) | `tests/unit/portion.test.ts` | umgesetzt |
 | TC-FIF (Teil 01–04) | `tests/db/stock.test.ts` | umgesetzt |
 | TC-AGG (5) | `tests/db/aggregator.test.ts` | umgesetzt |
-| TC-DGE (3) | `tests/db/dge.test.ts`, `tests/unit/nutritionHelpers.test.ts` | umgesetzt |
+| TC-DGE (4) | `tests/db/dge.test.ts`, `tests/db/dgePruefung.test.ts`, `tests/unit/nutritionHelpers.test.ts` | umgesetzt (TC-DGE-04: verbindliche FA-601-Pruefung der Seed-Werte) |
 | TC-OVR (01–04) | `tests/db/activity.test.ts` | umgesetzt |
 | FA-208/209 (Vorlagen), FA-603 (Aktivitätsstatistik) | `tests/db/activity.test.ts` | umgesetzt (Testfälle am Code über TC-OVR/FA-603-Namen) |
 | TC-KAL (01–05) | `tests/db/calendarSync.test.ts` | umgesetzt (Fake-Kalender über den SystemCalendarPort; LWW-Semantik siehe Anhang C, T-8 des Lastenhefts) |
