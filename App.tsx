@@ -23,7 +23,8 @@ import MangelScreen from './src/view/mangel/MangelScreen';
 import RezeptbuchScreen from './src/view/rezeptbuch/RezeptbuchScreen';
 import RezeptAnlegenScreen from './src/view/rezept/RezeptAnlegenScreen';
 import SucheScreen from './src/view/suche/SucheScreen';
-import { BackendClient } from './src/backend/client/BackendClient';
+import type { BackendClient } from './src/backend/client/BackendClient';
+import { verbindeBackend } from './src/app/BackendVerdrahtung';
 import type { SucheViewModel } from './src/view/suche/SucheViewModel';
 import type { RezeptEntwurfAusDraft } from './src/core/suche/RezeptSuche';
 import { I18n } from './src/core/i18n/I18n';
@@ -34,11 +35,6 @@ import type { DbDriver } from './src/core/db/driver';
 import type { DgeReferenz } from './src/core/nutrition/DgeComparator';
 import type { WochenansichtLader } from './src/view/wochenansicht/WochenansichtViewModel';
 import type { KategorieZeile } from './src/core/dao/KategorieDao';
-
-// P1 (docs/proxy-api.md): nur 127.0.0.1; der Port wird in einer spaeteren
-// Stufe vom nodejs-mobile-Start (E1) gemeldet - bis dahin bleibt der Client
-// unverbunden und die Suche zeigt den FA-800-Hinweis (app ohne Backend).
-const BACKEND_BASIS_URL = 'http://127.0.0.1:8765/api/v1';
 
 // Bis die Datenquelle bereit ist: strukturierter Fehler -> FA-800-Hinweis im Screen.
 function nochNichtBereit(): WochenansichtLader {
@@ -64,7 +60,9 @@ export default function App() {
   // E7/FA-503: Rezept-Entwurf aus der Suche -> Vorbelegung der Rezept-Maske.
   const [rezeptVorbelegung, setRezeptVorbelegung] = useState<RezeptEntwurfAusDraft | null>(null);
   // Ein Versuch je Suchklick (FA-506-Retry macht der Nutzer durch erneutes Suchen).
-  const backendClient = useMemo(() => new BackendClient(BACKEND_BASIS_URL, { versuche: 1 }), []);
+  // nodejs-mobile (FA-500/505/506): der Client entsteht erst aus dem Start-Signal
+  // des Embedded-Node; null = App laeuft ohne externe Suche weiter (FA-800).
+  const [backendClient, setBackendClient] = useState<BackendClient | null>(null);
   const i18n = useMemo(() => new I18n(), []);
   const [aktivesProfil, setAktivesProfil] = useState<ProfilEintrag | null>(null);
   const [quelle, setQuelle] = useState<Datenquelle | null>(null);
@@ -95,7 +93,17 @@ export default function App() {
           setDgeReferenz(neueQuelle.dgeReferenz());
           setRezeptbuch(neueQuelle.rezeptbuch());
           setProfilTreiber(neueQuelle.profilTreiber());
-          setSucheViewModel(neueQuelle.suche(backendClient));
+          // nodejs-mobile-Verdrahtung (FA-500/505/506, P1): Start-Signal des
+          // Embedded-Node holen, FA-506-Handshake fahren; jeder Fehler ist
+          // kenntlich - die Suche zeigt ihren FA-800-Hinweis (app_ohne_backend).
+          const verdrahtung = await verbindeBackend();
+          if (verdrahtung.hinweis) {
+            console.warn('Backend nicht verbunden:', verdrahtung.hinweis); // FA-800
+          }
+          if (!abgebrochen) {
+            setBackendClient(verdrahtung.client);
+          }
+          setSucheViewModel(neueQuelle.suche(verdrahtung.client));
           setAppTreiber(neueQuelle.appTreiber());
         }
       } catch (e) {
